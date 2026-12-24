@@ -1,5 +1,17 @@
 # Long Overdue - Changelog
 
+## v1.0.2
+
+**Release name:** Long Overdue v1.0.2
+
+### New
+
+- Welcome picture. The first time you open the window, it shows how the addon works in three steps, with some of the mascots. To see it again, click How it works at the top of the window.
+
+### Changed
+
+- The card for A Luddite's Guide to Caring for Your Demonic Pet now says that players have found its cage empty.
+
 ## v1.0.1
 
 **Release name:** Long Overdue v1.0.1

@@ -62,7 +62,7 @@ function wipe(t) for k in pairs(t) do t[k]=nil end return t end
 function strtrim(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
 date = os.date
 C_Item = { GetItemCount=function(id, bank) return BAGS[id] and 1 or 0 end, GetItemNameByID=function() end, GetItemIconByID=function(id) return "ITEM"..id end, RequestLoadItemDataByID=noop, GetItemInfo=function() end }
-C_AddOns = { GetAddOnMetadata=function() return "1.0.1" end }
+C_AddOns = { GetAddOnMetadata=function() return "1.0.2" end }
 C_QuestLog = { IsQuestFlaggedCompleted=function(q) return DONE[q] or false end }
 local Z = { [1411]="Durotar",[1413]="The Barrens",[1414]="Kalimdor",[1415]="Eastern Kingdoms",[1416]="Alterac Mountains",[1417]="Arathi Highlands",[1418]="Badlands",[1419]="Blasted Lands",[1420]="Tirisfal Glades",[1421]="Silverpine Forest",[1422]="Western Plaguelands",[1423]="Eastern Plaguelands",[1425]="The Hinterlands",[1427]="Searing Gorge",[1428]="Burning Steppes",[1429]="Elwynn Forest",[1431]="Duskwood",[1432]="Loch Modan",[1434]="Stranglethorn Vale",[1435]="Swamp of Sorrows",[1436]="Westfall",[1437]="Wetlands",[1439]="Darkshore",[1441]="Thousand Needles",[1442]="Stonetalon Mountains",[1443]="Desolace",[1444]="Feralas",[1445]="Dustwallow Marsh",[1446]="Tanaris",[1447]="Azshara",[1448]="Felwood",[1452]="Winterspring",[1453]="Stormwind City",[1454]="Orgrimmar",[1455]="Ironforge",[1458]="Undercity",[2521]="Zephras Isle" }
 -- continent, left(west), right, top(north), bottom

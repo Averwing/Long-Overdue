@@ -60,7 +60,7 @@ ns.books = {
 	{ id = 215822, quest = 79952, level = 35, name = "RwlRwlRwlRwl!",
 		locs = { { 1445, 57.20, 20.81 } }, hint = "East side of the murloc camp near Witch Hill, on the ground." },
 	{ id = 215824, quest = 79953, level = 35, status = "unconfirmed", name = "A Luddite's Guide to Caring for Your Demonic Pet",
-		locs = { { 1435, 61.50, 22.50 } }, hint = "Fallow Sanctuary, inside a locked cage. The Rusted Cage Key opens it. No librarian is confirmed to take this book." },
+		locs = { { 1435, 61.50, 22.50 } }, hint = "Fallow Sanctuary, inside a locked cage. The Rusted Cage Key opens it, but players have found the cage empty. No librarian is confirmed to take this book." },
 	{ id = 220345, quest = 81947, level = 35, name = "Sanguine Sorcery",
 		locs = { { 1435, 70.29, 51.86 } }, hint = "On top of the Temple of Atal'Hakkar, at the back." },
 	{ id = 220347, quest = 81951, level = 40, status = "unavailable", name = "The Liminal and the Arcane",

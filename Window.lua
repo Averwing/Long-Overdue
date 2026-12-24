@@ -629,8 +629,89 @@ end
 -- Window --------------------------------------------------------------------
 local TABS = { { "Books", BuildBooksPage }, { "Rewards", BuildRewardsPage }, { "Group", BuildGroupPage }, { "Characters", BuildCharactersPage } }
 
+-- The picture that greets you the first time you open the window ---------------
+local function BuildWelcome()
+	local page = S.Nine(CreateFrame("Frame", nil, window), "plaque")
+	page:Hide()
+	page:SetPoint("TOPLEFT", 28, -134)
+	page:SetPoint("BOTTOMRIGHT", -30, 58)
+	local title = S.Text(page, 30, S.GOLD, "head", "CENTER")
+	title:SetPoint("TOP", 0, -16)
+	title:SetText("Welcome to the library!")
+	local intro = S.Text(page, 15, S.CREAM, "card", "CENTER")
+	intro:SetPoint("TOP", 0, -56)
+	intro:SetWidth(760)
+	intro:SetText("Its books have wandered off all over Azeroth. Bring them home and earn rewards.")
+
+	local function Column(x, name, text)
+		local label = S.Text(page, 20, S.GOLD, "head", "CENTER")
+		label:SetPoint("TOP", x, -214)
+		label:SetText(name)
+		local body = S.Text(page, 14, S.CREAM, "card", "CENTER")
+		body:SetPoint("TOP", x, -242)
+		body:SetWidth(236)
+		body:SetSpacing(3)
+		body:SetText(text)
+	end
+	local function Put(key, w, h, x, y, level)
+		local texture = S.Put(page, key, w, h, "ARTWORK", level)
+		texture:SetPoint("CENTER", page, "TOP", x, y)
+		return texture
+	end
+	local function Cast(index, size, x, y, level)
+		local texture = page:CreateTexture(nil, "ARTWORK", nil, level or 2)
+		texture:SetSize(size, size)
+		texture:SetPoint("CENTER", page, "TOP", x, y)
+		S.Mascot(texture, index)
+	end
+	-- 1: a book hiding between map pins
+	Put("pin", 50, 50, -346, -122, 1)
+	Cast(6, 34, -346, -122)
+	Put("pin_fav", 44, 44, -196, -114, 1)
+	Cast(30, 30, -196, -114)
+	Put("pin", 38, 38, -190, -176, 1)
+	Cast(18, 26, -190, -176)
+	Cast(31, 112, -270, -146)
+	Column(-270, "1. Pick a book", "Choose one from the list, or spot its pin on your map.")
+	-- 2: the navigator
+	Put("ring", 160, 128, 0, -146, 1)
+	local arrow = page:CreateTexture(nil, "ARTWORK", nil, 2)
+	arrow:SetSize(104, 104)
+	arrow:SetPoint("CENTER", page, "TOP", 0, -144)
+	S.Arrow(arrow, 0)
+	arrow:SetVertexColor(0.35, 0.95, 0.5)
+	Column(0, "2. Follow the arrow", "It appears by itself near a book you need. Green means you're facing it.")
+	-- 3: the librarian's lamp beside a filling shelf
+	for i = 1, 4 do
+		local spine = Put("spine" .. ((i - 1) % 3 + 1), 22, 60, 256 + i * 24, -164, 1)
+		local color = SPINES[i]
+		spine:SetVertexColor(color[1], color[2], color[3])
+	end
+	Cast(ns.LUMEN, 112, 226, -146)
+	Column(270, "3. Hand it in", "Lumen the lamp marks your librarian. Rewards wait at 10, 20, 25 and 35 books.")
+
+	-- A few of the books, waiting to be found
+	for i, index in ipairs({ 3, 9, 15, 20, 21, 23, 29, 33, 36, 40 }) do
+		Cast(index, 62, (i - 5.5) * 74, -334)
+	end
+	local go = S.Button(page, "Open my library", 170, 32, function() window.ShowWelcome(false) end, "brass")
+	go:SetPoint("BOTTOM", 0, 14)
+	return page
+end
+local function ShowWelcome(on)
+	if on and not window.welcome then window.welcome = BuildWelcome() end
+	if window.welcome then window.welcome:SetShown(on) end
+	for i, tab in ipairs(window.tabs) do
+		tab:SetShown(not on)
+		window.pages[i]:SetShown(not on and i == window.tab)
+	end
+	if not on then ns.db.welcomed = true end
+end
+
 local function SelectTab(index)
 	window.tab = index
+	if window.welcome then window.welcome:Hide() end
+	for _, tab in ipairs(window.tabs) do tab:Show() end
 	for i, page in ipairs(window.pages) do
 		page:SetShown(i == index)
 		local tab = window.tabs[i]
@@ -670,6 +751,11 @@ local function BuildWindow()
 	local version = S.Text(window, 14, S.CREAM, "card")
 	version:SetPoint("LEFT", window, "TOPLEFT", 64, -31)
 	version:SetText("v" .. ns.version)
+	window.how = S.Button(window, "How it works", 110, 24, function()
+		ShowWelcome(not (window.welcome and window.welcome:IsShown()))
+	end)
+	window.how:SetPoint("LEFT", window, "TOPLEFT", 128, -31)
+	window.ShowWelcome = ShowWelcome
 	local close = S.IconButton(window, "x", 28, function() window:Hide() end)
 	close:SetPoint("CENTER", window, "TOPRIGHT", -62, -33)
 
@@ -717,6 +803,7 @@ ns.On("WINDOW", Refresh)
 
 function ns.ToggleWindow()
 	if not window then BuildWindow() end
+	if not window:IsShown() and not ns.db.welcomed then ShowWelcome(true) end
 	window:SetShown(not window:IsShown())
 end
 function ns.OpenBook(book)

@@ -54,6 +54,8 @@ jobs:
           TAG: ${{ steps.check.outputs.tag }}
           skip_invalid: "true" # keeps the spaces in the release name
         run: |
+          # A line break pasted along with the key would break the upload ("Missing field metadata").
+          CF_API_KEY=$(printf %s "$CF_API_KEY" | tr -d '[:space:]')
           git clone -q --depth 1 --branch v2 https://github.com/BigWigsMods/packager "$RUNNER_TEMP/packager"
           # CurseForge gets only the notes for this version, not the whole history
           awk -v h="## $TAG" '$0 == h { on = 1; print; next } /^## / { on = 0 } on' CHANGELOG.md > .release-notes.md

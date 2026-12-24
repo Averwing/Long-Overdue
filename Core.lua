@@ -1,0 +1,472 @@
+local ADDON, ns = ...
+
+local GetItemCount = C_Item.GetItemCount
+local FALLBACK_ICON = "Interface\\Icons\\INV_Misc_Book_09"
+
+ns.version = C_AddOns.GetAddOnMetadata(ADDON, "Version") or "?"
+ns.turned, ns.bags = {}, {}
+ns.byItem, ns.byQuest = {}, {}
+for index, book in ipairs(ns.books) do
+	book.index = index
+	ns.byItem[book.id] = book
+	ns.byQuest[book.quest] = book
+	for _, loc in ipairs(book.locs) do
+		loc.map, loc.x, loc.y, loc.book = loc[1], loc[2], loc[3], book
+	end
+	book.map = book.locs[1].map
+end
+
+local DB_DEFAULTS = {
+	mapPins = true, continentPins = true, minimapPins = true, groupPins = true, groupSync = true,
+	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
+	minimapButton = true, minimapAngle = 215, professionsButton = true,
+	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
+	characters = {},
+}
+local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {} }
+
+local function ApplyDefaults(target, defaults)
+	for key, value in pairs(defaults) do
+		if type(value) == "table" then
+			if type(target[key]) ~= "table" then target[key] = {} end
+		elseif type(target[key]) ~= type(value) then
+			target[key] = value
+		end
+	end
+	return target
+end
+
+-- Small message bus ---------------------------------------------------------
+local listeners = {}
+function ns.On(message, func)
+	listeners[message] = listeners[message] or {}
+	table.insert(listeners[message], func)
+end
+function ns.Fire(message, ...)
+	for _, func in ipairs(listeners[message] or {}) do func(...) end
+end
+
+function ns.Print(text)
+	print("|cffe0b050Long Overdue:|r " .. text)
+end
+
+function ns.IsSecret(value)
+	return issecretvalue ~= nil and issecretvalue(value) or false
+end
+
+-- Book details --------------------------------------------------------------
+function ns.BookName(book)
+	return C_Item.GetItemNameByID(book.id) or book.name
+end
+function ns.BookIcon(book)
+	return C_Item.GetItemIconByID(book.id) or FALLBACK_ICON
+end
+function ns.ZoneName(mapID)
+	local info = C_Map.GetMapInfo(mapID)
+	return info and info.name or ("Map " .. mapID)
+end
+function ns.Coords(loc)
+	return string.format("%.1f, %.1f", loc.x, loc.y)
+end
+
+-- "turned" | "bag" | "bank" | "marked" | "missing"
+function ns.State(book)
+	if ns.turned[book.quest] then return "turned" end
+	if ns.bags[book.id] then return "bag" end
+	if ns.char.bank[book.id] then return "bank" end
+	if ns.char.marked[book.id] then return "marked" end
+	return "missing"
+end
+ns.STATE_TEXT = {
+	turned = "|cff40d040Turned in|r", bag = "|cffffd040In your bags|r", bank = "|cff60b0ffIn your bank|r",
+	marked = "|cffb0b0b0Marked as collected|r", missing = "|cffff6060Missing|r",
+}
+-- A book this character can use: right faction and obtainable.
+function ns.IsUsable(book, faction)
+	return book.status ~= "unavailable" and (not book.faction or book.faction == (faction or ns.faction))
+end
+function ns.IsNeeded(book)
+	return ns.IsUsable(book) and ns.State(book) == "missing"
+end
+function ns.Counts()
+	local turned, held, usable = 0, 0, 0
+	for _, book in ipairs(ns.books) do
+		local state = ns.State(book)
+		if state == "turned" then
+			turned = turned + 1
+		elseif state ~= "missing" then
+			held = held + 1
+		end
+		if ns.IsUsable(book) and not book.status then usable = usable + 1 end
+	end
+	return turned, held, usable
+end
+-- The librarian to visit: whoever takes the books currently carried.
+function ns.Librarian()
+	local list = ns.librarians[ns.faction]
+	if not list then return end
+	local senior
+	for _, book in ipairs(ns.books) do
+		if ns.bags[book.id] and not ns.turned[book.quest] then
+			if not book.senior then return list[1] end
+			senior = true
+		end
+	end
+	return senior and list[2] or list[1]
+end
+function ns.IsCarrying()
+	for _, book in ipairs(ns.books) do
+		if ns.State(book) == "bag" then return true end
+	end
+	return false
+end
+
+-- World positions -----------------------------------------------------------
+-- World coordinates run north (first value) and west (second value), in yards.
+function ns.WorldPos(loc)
+	if not loc.north then
+		local continent, pos = C_Map.GetWorldPosFromMapPos(loc.map, CreateVector2D(loc.x / 100, loc.y / 100))
+		if not continent or not pos then return end
+		loc.north, loc.west = pos:GetXY()
+		loc.continent = continent
+	end
+	return loc.continent, loc.north, loc.west
+end
+function ns.PlayerPos()
+	local north, west, _, continent = UnitPosition("player")
+	if ns.IsSecret(north) or not north or not west then return end
+	return continent, north, west
+end
+function ns.Distance(loc)
+	local pc, pn, pw = ns.PlayerPos()
+	local c, n, w = ns.WorldPos(loc)
+	if not pc or not c or pc ~= c then return end
+	return math.sqrt((n - pn) ^ 2 + (w - pw) ^ 2)
+end
+function ns.NearestLoc(book)
+	local best, bestDist
+	for _, loc in ipairs(book.locs) do
+		local dist = not loc.alt and ns.Distance(loc)
+		if dist and (not bestDist or dist < bestDist) then best, bestDist = loc, dist end
+	end
+	return best or book.locs[1], bestDist
+end
+
+-- Navigation ----------------------------------------------------------------
+-- Points the navigator at a place. Also uses TomTom or the game's own pin when that is switched on.
+function ns.SetWaypoint(loc, title)
+	title = title or (loc.book and ns.BookName(loc.book)) or loc.name
+	if ns.db.useTomTom and TomTom and TomTom.AddWaypoint then
+		TomTom:AddWaypoint(loc.map, loc.x / 100, loc.y / 100, { title = title, from = "Long Overdue", persistent = false })
+	elseif (ns.db.gamePin or not ns.db.navigator) and C_Map.CanSetUserWaypointOnMap(loc.map) then
+		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
+		C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+	end
+	if ns.db.navigator then ns.Guide(loc) end
+	ns.Print(string.format("Guiding you to %s, %s %s", title, ns.ZoneName(loc.map), ns.Coords(loc)))
+end
+function ns.ShowOnMap(loc)
+	if InCombatLockdown() then
+		ns.Print("The map can't be opened from here during combat.")
+		return
+	end
+	if C_Map.OpenWorldMap then C_Map.OpenWorldMap(loc.map) else OpenWorldMap(loc.map) end
+	ns.Fire("PING", loc)
+end
+
+function ns.ToggleMark(book)
+	local state = ns.State(book)
+	if state == "missing" then
+		ns.char.marked[book.id] = true
+	elseif state == "marked" then
+		ns.char.marked[book.id] = nil
+	else
+		ns.Print("That book is tracked automatically (" .. ns.STATE_TEXT[state] .. ").")
+		return
+	end
+	ns.Fire("UPDATE")
+end
+
+-- Tooltip shared by map pins, minimap pins and the list ----------------------
+function ns.FillTooltip(tooltip, book, loc, help)
+	loc = loc or ns.NearestLoc(book)
+	tooltip:SetText(ns.BookName(book), 1, 0.82, 0)
+	tooltip:AddLine(ns.ZoneName(loc.map) .. "  " .. ns.Coords(loc), 1, 1, 1)
+	local dist = ns.Distance(loc)
+	if dist then tooltip:AddLine(string.format("%d yards away", dist), 0.7, 0.7, 0.7) end
+	tooltip:AddLine(book.hint, 0.9, 0.9, 0.9, true)
+	if loc.alt then tooltip:AddLine("Possible spawn point, not confirmed.", 1, 0.6, 0.2, true) end
+	tooltip:AddLine(ns.STATE_TEXT[ns.State(book)])
+	if book.faction then tooltip:AddLine(book.faction .. " hand-in only", 1, 0.5, 0.5) end
+	local needs = ns.GroupNeeds(book)
+	if #needs > 0 then
+		tooltip:AddLine("Needed by: " .. table.concat(needs, ", "), 0.5, 0.8, 1, true)
+	end
+	local alts = ns.CharacterNeeds(book)
+	if #alts > 0 then
+		tooltip:AddLine("Your other characters missing it: " .. table.concat(alts, ", "), 1, 0.75, 0.4, true)
+	end
+	local turned = ns.Counts()
+	tooltip:AddLine(string.format("Your library: %d turned in", turned), 0.7, 0.7, 0.7)
+	if help then tooltip:AddLine(help, 0.4, 0.9, 0.4, true) end
+	tooltip:Show()
+end
+
+-- On the book itself, in your bags, your bank or a chat link.
+local function ItemTooltip(tooltip, data)
+	if tooltip ~= GameTooltip and tooltip ~= ItemRefTooltip then return end
+	local id = data and data.id
+	if ns.IsSecret(id) or not id or not ns.char or not ns.db.itemTooltip then return end
+	local book = ns.byItem[id]
+	if not book then return end
+	local state = ns.State(book)
+	tooltip:AddDoubleLine("Long Overdue", ns.STATE_TEXT[state], 0.88, 0.69, 0.31)
+	if state == "bag" or state == "bank" then
+		local list = ns.librarians[ns.faction]
+		if not ns.IsUsable(book) then
+			if book.faction then tooltip:AddLine("Only the " .. book.faction .. " can hand this in.", 1, 0.5, 0.5) end
+		elseif book.status then
+			tooltip:AddLine("No librarian is confirmed to take this one.", 1, 0.6, 0.2)
+		elseif list then
+			local npc = list[book.senior and 2 or 1]
+			tooltip:AddLine("Hand in to " .. npc.name .. ", " .. ns.ZoneName(npc.map), 1, 1, 1)
+		end
+	end
+	local alts = ns.CharacterNeeds(book)
+	if #alts > 0 then
+		tooltip:AddLine("Your other characters missing it: " .. table.concat(alts, ", "), 1, 0.75, 0.4, true)
+	end
+end
+TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, ItemTooltip)
+
+function ns.PinClick(loc, button)
+	if IsShiftKeyDown() then
+		ns.ToggleMark(loc.book)
+	elseif button == "RightButton" then
+		ns.OpenBook(loc.book)
+	else
+		ns.SetWaypoint(loc)
+	end
+end
+ns.PIN_HELP = "Click: guide me there   Right-click: details   Shift-click: mark or unmark"
+
+-- Round badge used for both kinds of map pin.
+function ns.CreatePin(parent)
+	local S = ns.S
+	local pin = CreateFrame("Button", nil, parent)
+	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+	pin.border = S.Put(pin, "pin", nil, nil, "BACKGROUND")
+	pin.border:SetAllPoints()
+	pin.icon = pin:CreateTexture(nil, "ARTWORK")
+	pin.label = S.Text(pin, 13, S.CREAM, nil, "CENTER", "OUTLINE")
+	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
+	pin:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+		if self.librarian then
+			GameTooltip:SetText(self.librarian.name, 1, 0.82, 0)
+			GameTooltip:AddLine(self.librarian.place, 1, 1, 1)
+			GameTooltip:AddLine("Hand in the books you are carrying here.", 0.4, 0.9, 0.4, true)
+			GameTooltip:Show()
+		else
+			ns.FillTooltip(GameTooltip, self.loc.book, self.loc, ns.PIN_HELP)
+		end
+	end)
+	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	pin:SetScript("OnClick", function(self, button)
+		if self.librarian then ns.SetWaypoint(self.librarian) else ns.PinClick(self.loc, button) end
+	end)
+	return pin
+end
+function ns.StylePin(pin, loc, helping, pinged)
+	local S, size = ns.S, pin:GetWidth()
+	pin.loc, pin.librarian = loc, nil
+	pin.icon:ClearAllPoints()
+	pin.icon:SetPoint("CENTER")
+	if ns.db.mascotPins then
+		S.Mascot(pin.icon, loc.book.index)
+		pin.icon:SetSize(size * 0.9, size * 0.9)
+	else
+		pin.icon:SetTexture(ns.BookIcon(loc.book))
+		pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+		pin.icon:SetSize(size * 0.58, size * 0.58)
+	end
+	pin.icon:SetDesaturated(helping or false)
+	pin:SetAlpha((helping or loc.alt) and 0.65 or 1)
+	S.Art(pin.border, (pinged or ns.char.favorites[loc.book.id]) and "pin_fav" or helping and "pin_help" or "pin")
+end
+function ns.StyleLibrarianPin(pin, npc)
+	local size = pin:GetWidth()
+	pin.librarian, pin.loc = npc, nil
+	pin:SetAlpha(1)
+	pin.icon:ClearAllPoints()
+	pin.icon:SetPoint("CENTER")
+	pin.icon:SetSize(size * 0.95, size * 0.95)
+	pin.icon:SetDesaturated(false)
+	ns.S.Mascot(pin.icon, ns.LUMEN)
+	ns.S.Art(pin.border, "pin")
+	pin.label:SetText("")
+end
+-- Returns show, helping
+function ns.PinState(book)
+	if ns.IsNeeded(book) then return true, false end
+	if ns.db.groupPins and book.status ~= "unavailable" and #ns.GroupNeeds(book) > 0 then return true, true end
+	return false, false
+end
+
+-- Scanning ------------------------------------------------------------------
+local ready, bankOpen = false, false
+
+function ns.Scan()
+	if not ns.char then return end
+	local changed = false
+	for _, book in ipairs(ns.books) do
+		if not ns.turned[book.quest] and C_QuestLog.IsQuestFlaggedCompleted(book.quest) then
+			ns.turned[book.quest] = true
+			ns.char.bank[book.id] = nil
+			changed = true
+		end
+		local carried = GetItemCount(book.id)
+		local inBags = carried > 0 or nil
+		if inBags ~= ns.bags[book.id] then
+			-- Only stamp a date for a pick-up we actually saw, and not for a spare copy of a book already handed in.
+			if inBags and ready and not ns.turned[book.quest] and not bankOpen and not ns.char.bank[book.id] and not ns.char.found[book.id] then
+				ns.char.found[book.id] = GetServerTime()
+				ns.Fire("FOUND", book)
+			end
+			ns.bags[book.id] = inBags
+			changed = true
+		end
+		if bankOpen then
+			local inBank = (GetItemCount(book.id, true, false, false, true) - carried) > 0 or nil
+			if ns.turned[book.quest] then inBank = nil end
+			if inBank ~= ns.char.bank[book.id] then
+				ns.char.bank[book.id] = inBank
+				changed = true
+			end
+		end
+	end
+	if changed then ns.Fire("UPDATE") end
+end
+
+local scanQueued = false
+local function QueueScan()
+	if scanQueued then return end
+	scanQueued = true
+	C_Timer.After(0.1, function()
+		scanQueued = false
+		ns.Scan()
+	end)
+end
+
+ns.On("FOUND", function(book)
+	ns.Print("Collected " .. ns.BookName(book) .. ".")
+end)
+
+local events = CreateFrame("Frame")
+local handlers = {}
+function handlers.ADDON_LOADED(name)
+	if name == ADDON then
+		LongOverdueDB = ApplyDefaults(type(LongOverdueDB) == "table" and LongOverdueDB or {}, DB_DEFAULTS)
+		LongOverdueCharDB = ApplyDefaults(type(LongOverdueCharDB) == "table" and LongOverdueCharDB or {}, CHAR_DEFAULTS)
+		ns.db, ns.char = LongOverdueDB, LongOverdueCharDB
+		ns.defaults = DB_DEFAULTS
+	end
+	if ns.db then ns.Fire("ADDON", name) end
+end
+function handlers.PLAYER_LOGIN()
+	ns.faction = UnitFactionGroup("player")
+	for _, book in ipairs(ns.books) do C_Item.RequestLoadItemDataByID(book.id) end
+	ns.Scan()
+	ns.Fire("LOGIN")
+	ns.Fire("UPDATE")
+	C_Timer.After(5, function()
+		ns.Scan()
+		ready = true
+	end)
+end
+function handlers.QUEST_TURNED_IN(questID)
+	local book = ns.byQuest[questID]
+	if book then
+		ns.turned[questID] = true
+		ns.char.handed[book.id] = GetServerTime()
+		ns.char.bank[book.id] = nil
+		ns.Print(string.format("Turned in %s. Library total: %d.", ns.BookName(book), (ns.Counts())))
+		ns.Fire("UPDATE")
+	end
+	QueueScan()
+end
+function handlers.BANKFRAME_OPENED() bankOpen = true QueueScan() end
+function handlers.BANKFRAME_CLOSED() bankOpen = false end
+handlers.BAG_UPDATE_DELAYED = QueueScan
+handlers.PLAYER_ENTERING_WORLD = QueueScan
+handlers.NEUTRAL_FACTION_SELECT_RESULT = function() ns.faction = UnitFactionGroup("player") ns.Fire("UPDATE") end
+local nameQueued = false
+function handlers.ITEM_DATA_LOAD_RESULT(itemID)
+	if ns.byItem[itemID] and not nameQueued then
+		nameQueued = true
+		C_Timer.After(0.5, function() nameQueued = false ns.Fire("UPDATE") end)
+	end
+end
+for event in pairs(handlers) do events:RegisterEvent(event) end
+events:SetScript("OnEvent", function(_, event, ...) handlers[event](...) end)
+
+-- Commands ------------------------------------------------------------------
+local HELP = {
+	"/overdue  opens or closes the window",
+	"/overdue route  starts or stops the route",
+	"/overdue next  guides you to the closest missing book",
+	"/overdue turnin  guides you to your librarian",
+	"/overdue nav  turns the navigator on or off",
+	"/overdue map  shows or hides all book pins",
+	"/overdue settings  opens the settings",
+	"/overdue reset  clears books you marked by hand and skipped route stops",
+}
+local commands = {}
+function commands.route() ns.ToggleRoute() end
+function commands.next()
+	local best, bestDist
+	for _, book in ipairs(ns.books) do
+		if ns.IsNeeded(book) and book.status ~= "unconfirmed" then
+			local loc, dist = ns.NearestLoc(book)
+			if dist and (not bestDist or dist < bestDist) then best, bestDist = loc, dist end
+		end
+	end
+	if best then ns.SetWaypoint(best) else ns.Print("No missing books on this continent.") end
+end
+function commands.turnin()
+	local npc = ns.Librarian()
+	if npc then ns.SetWaypoint(npc) end
+end
+function commands.map()
+	local show = not (ns.db.mapPins or ns.db.minimapPins)
+	ns.db.mapPins, ns.db.minimapPins = show, show
+	ns.Print(show and "Book pins shown." or "Book pins hidden.")
+	ns.Fire("UPDATE")
+end
+function commands.nav()
+	ns.db.navigator = not ns.db.navigator
+	ns.Print(ns.db.navigator and "Navigator on. It appears when you're near a book you need." or "Navigator off.")
+	ns.Fire("SETTINGS")
+	ns.Fire("UPDATE")
+end
+function commands.settings() ns.OpenSettings() end
+commands.options = commands.settings
+function commands.reset()
+	wipe(ns.char.marked)
+	wipe(ns.char.skipped)
+	ns.Print("Cleared books marked by hand and skipped route stops.")
+	ns.Fire("UPDATE")
+end
+function commands.help()
+	for _, line in ipairs(HELP) do ns.Print(line) end
+end
+SLASH_LONGOVERDUE1, SLASH_LONGOVERDUE2 = "/overdue", "/lo"
+SlashCmdList.LONGOVERDUE = function(input)
+	local word = strtrim(input or ""):lower()
+	if word == "" then
+		ns.ToggleWindow()
+	else
+		(commands[word] or commands.help)()
+	end
+end
+function LongOverdue_OnCompartmentClick() ns.ToggleWindow() end

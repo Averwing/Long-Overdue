@@ -1,0 +1,10 @@
+package-as: LongOverdue
+
+# The release job writes this file with only the new version's notes. The full CHANGELOG.md still goes in the zip.
+manual-changelog:
+  filename: .release-notes.md
+  markup-type: markdown
+
+ignore:
+  - art
+  - tests

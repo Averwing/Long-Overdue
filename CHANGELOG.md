@@ -1,0 +1,61 @@
+# Long Overdue - Changelog
+
+## v1.0.1
+
+**Release name:** Long Overdue v1.0.1
+
+### New
+
+- Characters page. See which books your other characters still need, with how many each one has turned in, collected and is missing. Click a mascot to open that book's card.
+- Pointing at a book in the list or on the map now also names your other characters who are missing it.
+- Pointing at a library book in your bags or bank now shows its status: in your bags, in your bank, turned in or missing. If you have it, it also says who to hand it in to and where. You can turn this off in the settings.
+- The window now shows the version in its top left corner.
+
+### Changed
+
+- The "Collected!" card is gone after 2.5 seconds instead of 6, and fades out.
+- Picked-up books are noticed a little faster.
+- The tooltip in the book list now opens to the left, so it doesn't cover the card.
+
+### Fixed
+
+- Picking up another copy of a book you've already handed in could still show the "Collected!" card. Now it stays quiet.
+- Right-clicking the "Collected!" card could also stop your route or hide the next book nearby. Now it only closes the card.
+- Pointing at a book in the list or on the shelf no longer says "Click: open its card" when its card is already open.
+
+### Good to know
+
+- Log in once with each character so the addon can remember its books. Open the bank on each one too, so banked books are counted.
+- Books the character's faction can't use are almost invisible and aren't counted as missing.
+- Deleted or renamed a character? Click the x on its row to remove it.
+
+### Please note
+
+- This version has a new file. Close WoW completely and start it again after updating. A /reload is not enough.
+
+## v1.0.0
+
+**Release name:** Long Overdue v1.0.0
+
+### New
+
+- Book list. See all 40 library books by zone, with search, filters and favorites. Each one has its own card with coordinates and a hint about where to look.
+- Knows what you have. Books you've already turned in are found when you log in, even from before you installed the addon. It also tracks books in your bags and bank.
+- Navigator. A 3D arrow appears when you're within 300 yards of a book you need, with the distance. When you arrive, it tells you where to look.
+- Map pins. Books you still need show on zone maps, continent maps and the minimap, and disappear once you have them.
+- Routes. Press Start route to be led through the books you still need. You can skip any stop.
+- Library shelf. Your books fill the shelf as you turn them in, with a tag at 10, 20, 25 and 35 books, where you earn rewards.
+- Rewards page. See every reward and how many more books you need for it.
+- Group page. Party and raid members with the addon can see which books each other still needs.
+- 40 mascots. Every library book is a living book with its own name and something to say, such as Stitches from Crimes Against Anatomy and Spud from Undead Potatoes. Lumen the reading lamp marks your librarian.
+- Share a book. Send its name and location to say, party, raid, guild or a whisper.
+
+### Good to know
+
+- Type /overdue or /lo to open the window, or click the button on your minimap.
+- Open your bank once so the addon can count the books in it.
+- The navigator points in a straight line, not along roads. Drag it to move it, and right-click to dismiss it.
+- Routes leave out zones above your level. You can change that in the settings.
+- The Liminal and the Arcane is hidden because players report it can't be found in WoW: Forever.
+- A Luddite's Guide to Caring for Your Demonic Pet has no confirmed turn-in, so routes skip it.
+- Turn off other library book addons, or you'll see two sets of map pins.

@@ -1,0 +1,80 @@
+# Sends a new version to CurseForge, then adds it to the Releases page on GitHub.
+# It runs when main changes, and uploads only if LongOverdue.toc has a version that was not released before.
+# So: only put a new version on main when it should go out to players.
+name: Release
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Check the version
+        id: check
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+        run: |
+          version=$(sed -n 's/^## Version: *//p' LongOverdue.toc | tr -d '\r ')
+          # After 1.0.9 comes 1.1.0, and after 1.9.9 comes 2.0.0.
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]\.[0-9]$ ]]; then
+            echo "::error::The version in LongOverdue.toc must look like 1.1.0, with no number over 9 after the first"; exit 1
+          fi
+          # v1.0.1 was posted on CurseForge by hand, before this was set up.
+          if [ "$version" = "1.0.1" ] || [ -n "$(git tag -l "v$version")" ]; then
+            echo "v$version was already released. Nothing to do."
+            echo "tag=" >> "$GITHUB_OUTPUT"; exit 0
+          fi
+          if ! grep -q "^## v$version\b" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no notes for v$version"; exit 1
+          fi
+          if ! grep -q '^## X-Curse-Project-ID: *[0-9]' LongOverdue.toc; then
+            echo "::error::LongOverdue.toc has no CurseForge project ID"; exit 1
+          fi
+          if [ -z "$CF_API_KEY" ]; then
+            echo "::error::The CF_API_KEY secret is missing"; exit 1
+          fi
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Upload to CurseForge
+        if: steps.check.outputs.tag != ''
+        env:
+          CF_API_KEY: ${{ secrets.CF_API_KEY }}
+          TAG: ${{ steps.check.outputs.tag }}
+          skip_invalid: "true" # keeps the spaces in the release name
+        run: |
+          git clone -q --depth 1 --branch v2 https://github.com/BigWigsMods/packager "$RUNNER_TEMP/packager"
+          # CurseForge gets only the notes for this version, not the whole history
+          awk -v h="## $TAG" '$0 == h { on = 1; print; next } /^## / { on = 0 } on' CHANGELOG.md > .release-notes.md
+          [ "$(grep -c '^## ' .release-notes.md)" = 1 ] && [ "$(grep -c '[^[:space:]]' .release-notes.md)" -gt 2 ] ||
+            { echo "::error::Could not find the notes for $TAG in CHANGELOG.md"; exit 1; }
+          git tag "$TAG"
+          # the packager uploads only for tags, so tell it which one this is
+          GITHUB_REF="refs/tags/$TAG" GITHUB_REF_NAME="$TAG" \
+            bash "$RUNNER_TEMP/packager/release.sh" -g forever -n "{package-name}:Long Overdue {project-version}"
+
+      - name: Remember that it was released
+        if: steps.check.outputs.tag != ''
+        env:
+          TAG: ${{ steps.check.outputs.tag }}
+        run: git push origin "refs/tags/$TAG"
+
+      - name: Add it to the Releases page
+        if: steps.check.outputs.tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.check.outputs.tag }}
+        run: |
+          python3 .github/scripts/notes.py "$TAG" > "$RUNNER_TEMP/notes.md"
+          gh release create "$TAG" .release/LongOverdue.zip --verify-tag --latest --title "Long Overdue $TAG" --notes-file "$RUNNER_TEMP/notes.md"

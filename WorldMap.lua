@@ -1,0 +1,99 @@
+local _, ns = ...
+
+-- Pins live on a plain frame of our own laid over the map canvas. They are not registered
+-- with Blizzard's map system, so they can't interfere with it in combat.
+local layer
+local pins, used = {}, 0
+local shownMap, shownScale, dirty, pinged
+
+local function Place(loc, x, y, canvas, scale)
+	used = used + 1
+	local pin = pins[used]
+	if not pin then
+		pin = ns.CreatePin(layer)
+		pins[used] = pin
+	end
+	local size = ns.db.mapSize
+	pin:SetSize(size, size)
+	pin:SetScale(1 / scale)
+	pin:ClearAllPoints()
+	pin:SetPoint("CENTER", canvas, "TOPLEFT", canvas:GetWidth() * x * scale, -canvas:GetHeight() * y * scale)
+	pin:Show()
+	return pin
+end
+
+local function Position(loc, mapID, isContinent)
+	if loc.map == mapID then return loc.x / 100, loc.y / 100 end
+	if not isContinent or loc.alt then return end
+	loc.onMap = loc.onMap or {}
+	local cached = loc.onMap[mapID]
+	if cached == nil then
+		cached = false
+		local continent, north, west = ns.WorldPos(loc)
+		if continent then
+			local found, pos = C_Map.GetMapPosFromWorldPos(continent, CreateVector2D(north, west), mapID)
+			if found == mapID and pos then
+				local x, y = pos:GetXY()
+				if x > 0 and x < 1 and y > 0 and y < 1 then cached = { x, y } end
+			end
+		end
+		loc.onMap[mapID] = cached
+	end
+	if cached then return cached[1], cached[2] end
+end
+
+local function Draw(mapID, scale)
+	used = 0
+	if ns.db.mapPins and mapID then
+		local canvas = WorldMapFrame:GetCanvas()
+		local info = C_Map.GetMapInfo(mapID)
+		local isContinent = ns.db.continentPins and info and info.mapType == Enum.UIMapType.Continent
+		for _, book in ipairs(ns.books) do
+			local show, helping = ns.PinState(book)
+			if show then
+				for _, loc in ipairs(book.locs) do
+					local x, y = Position(loc, mapID, isContinent)
+					if x then
+						local pin = Place(loc, x, y, canvas, scale)
+						ns.StylePin(pin, loc, helping, loc == pinged)
+						pin.label:SetText(ns.RouteStep(loc) or "")
+					end
+				end
+			end
+		end
+		if ns.IsCarrying() then
+			local npc = ns.Librarian()
+			if npc and npc.map == mapID then
+				local pin = Place(npc, npc.x / 100, npc.y / 100, canvas, scale)
+				ns.StyleLibrarianPin(pin, npc)
+			end
+		end
+	end
+	for i = used + 1, #pins do pins[i]:Hide() end
+end
+
+local function Attach()
+	if layer or not WorldMapFrame or not WorldMapFrame.GetCanvas then return end
+	local canvas = WorldMapFrame:GetCanvas()
+	layer = CreateFrame("Frame", nil, canvas)
+	layer:SetAllPoints(canvas)
+	layer:SetFrameLevel(2150)
+	-- Runs only while the map is open.
+	layer:SetScript("OnUpdate", function()
+		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()
+		if not scale or scale <= 0 then return end
+		if dirty or mapID ~= shownMap or scale ~= shownScale then
+			if mapID ~= shownMap and pinged and pinged.map ~= mapID then pinged = nil end
+			shownMap, shownScale, dirty = mapID, scale, false
+			Draw(mapID, scale)
+		end
+	end)
+	layer:SetScript("OnHide", function() pinged, dirty = nil, true end)
+end
+
+ns.On("LOGIN", Attach)
+ns.On("ADDON", function(name)
+	if name == "Blizzard_WorldMap" then Attach() end
+end)
+ns.On("UPDATE", function() dirty = true end)
+ns.On("PING", function(loc) pinged, dirty = loc, true end)

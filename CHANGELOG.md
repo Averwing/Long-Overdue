@@ -5,6 +5,7 @@
 **Release name:** Long Overdue v1.0.4
 
 ### Changed
+- Lumen the lamp now sits on top of the library window. Hover over him to say hello.
 - The hand-in marker on the map is tidier: the full name sits under the circle and the "!" is tucked into its corner.
 - The Nar'thalas Almanac mascot is now called Nara. Her old name, Al, looked like "AI" in the game.
 

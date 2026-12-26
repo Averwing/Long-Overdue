@@ -62,3 +62,11 @@ assert sign._shown and 'Click Oran Snakewrithe (mage trainer)' in sign.text._tex
 g.g.BAGS[senior.id] = None; ns.Scan(); ns.DeskTicker._s.OnUpdate(ns.DeskTicker, 1)
 assert not sign._shown
 print('desk ok')
+
+# The arrow's checkmarks.
+ns.db.talk=True; ns.db.talkBubble=True; ns.db.talkVoice=True
+ns.ToggleTalk('talkVoice'); assert ns.db.talk and ns.db.talkBubble and not ns.db.talkVoice
+ns.ToggleTalk('talkBubble'); assert not ns.db.talk and not ns.TalkShows('talkBubble')
+ns.ToggleTalk('talkVoice'); assert ns.db.talk and ns.db.talkVoice and not ns.db.talkBubble
+n=len(played()); ns.Say(a,'done'); step(8); assert len(played())==n+1 and not g.g.LongOverdueBubble._shown
+print('checkmarks ok')

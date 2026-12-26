@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.0.6
+
+**Release name:** Long Overdue v1.0.6
+
+### New
+- A little arrow next to Settings drops down two checkmarks: Speech bubbles and Voices. Pick either, both or neither.
+
 ## v1.0.5
 
 **Release name:** Long Overdue v1.0.5

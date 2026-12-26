@@ -58,7 +58,7 @@ local function Play(item)
 	bubble.name:SetText(mascot .. "  -  " .. ns.BookName(item.book))
 	bubble.words:SetText(item.words)
 	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
-	bubble:Show()
+	bubble:SetShown(ns.db.talkBubble)
 	if ns.db.talkVoice then
 		local played, handle = PlaySoundFile(PATH .. item.book.id .. "_" .. item.tag .. ".ogg", "Dialog")
 		if played then item.handle = handle end
@@ -159,9 +159,27 @@ end)
 ns.TalkEars = ears
 
 ns.On("HANDED", function(book) ns.Say(book, "done") end)
+-- The little arrow's two checkmarks. Clearing both turns talking books off altogether.
+function ns.TalkShows(key) return ns.db.talk and ns.db[key] end
+function ns.ToggleTalk(key)
+	local bubbles, voices = ns.TalkShows("talkBubble"), ns.TalkShows("talkVoice")
+	if key == "talkBubble" then bubbles = not bubbles else voices = not voices end
+	ns.db.talk = bubbles or voices or false
+	-- While it is off both stay set, so turning it on again from Settings brings back both.
+	ns.db.talkBubble = not ns.db.talk or bubbles or false
+	ns.db.talkVoice = not ns.db.talk or voices or false
+	ns.Fire("SETTINGS")
+end
+
 ns.On("SETTINGS", function()
 	if not ns.db.talk then
 		wipe(queue)
 		Stop()
+		return
+	end
+	if bubble then bubble:SetShown(playing ~= nil and ns.db.talkBubble) end
+	if not ns.db.talkVoice and playing and playing.handle then
+		StopSound(playing.handle)
+		playing.handle = nil
 	end
 end)

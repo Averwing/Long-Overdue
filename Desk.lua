@@ -110,6 +110,46 @@ local function Visit()
 	if changed then ns.Fire("UPDATE") end
 end
 
+-- A "!" over the librarian's head when their nameplate is showing. The game's own mark is hidden
+-- if you have low level quests switched off, and add-ons can't turn that back on for one person.
+local plates = {}
+local function Mark(unit)
+	local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit(unit)
+	if not plate then return end
+	local who = UnitName(unit)
+	local wanted = false
+	if not ns.IsSecret(who) and who then
+		for _, book in ipairs(ns.books) do
+			if ns.ToHandIn(book) and ns.IsUsable(book) and ns.TakenBy(book).name == who then wanted = true end
+		end
+	end
+	if wanted and not plate.loMark then
+		plate.loMark = plate:CreateTexture(nil, "OVERLAY")
+		plate.loMark:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+		plate.loMark:SetSize(28, 28)
+		plate.loMark:SetPoint("BOTTOM", plate, "TOP", 0, 2)
+	end
+	if plate.loMark then plate.loMark:SetShown(wanted) end
+end
+local heads = CreateFrame("Frame")
+pcall(heads.RegisterEvent, heads, "NAME_PLATE_UNIT_ADDED")
+pcall(heads.RegisterEvent, heads, "NAME_PLATE_UNIT_REMOVED")
+heads:SetScript("OnEvent", function(_, event, unit)
+	if not unit then return end
+	if event == "NAME_PLATE_UNIT_ADDED" then
+		plates[unit] = true
+		if ns.char then Mark(unit) end
+	else
+		plates[unit] = nil
+		local plate = C_NamePlate and C_NamePlate.GetNamePlateForUnit(unit)
+		if plate and plate.loMark then plate.loMark:Hide() end -- the game reuses nameplates
+	end
+end)
+ns.On("UPDATE", function()
+	for unit in pairs(plates) do Mark(unit) end
+end)
+ns.Heads = heads
+
 local desk = CreateFrame("Frame")
 desk:RegisterEvent("GOSSIP_SHOW")
 desk:RegisterEvent("QUEST_GREETING")

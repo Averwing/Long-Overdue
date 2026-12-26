@@ -85,3 +85,16 @@ l.execute('BUSY=false'); step(3); assert g.g.PLAYS==2, 'said again'
 step(30); n=g.g.STOPS; step(3); assert g.g.STOPS==n, 'chat left alone when no book talks'
 ns.db.talkOverChat=False; ns.Say(a,'done'); step(3); assert g.g.STOPS==n
 print('spoken ok')
+
+# The librarian is marked over the head while you carry a book for them.
+g=Game(level=60); l=g.l; ns=g.ns; ns.faction='Horde'
+l.execute("""PLATE=CreateFrame("Frame")
+PLATE.CreateTexture=function() local t={shown=false} t.SetTexture=function() end t.SetSize=function() end t.SetPoint=function() end
+ t.SetShown=function(s,v) s.shown=v end t.Hide=function(s) s.shown=false end return t end
+C_NamePlate={GetNamePlateForUnit=function() return PLATE end} UnitName=function() return "Owen Thadd" end""")
+book=[ns.books[i] for i in range(1,41) if not ns.books[i].senior][0]
+g.g.BAGS[book.id]=True; ns.Scan()
+ns.Heads._s.OnEvent(ns.Heads,'NAME_PLATE_UNIT_ADDED','nameplate1')
+assert g.g.PLATE.loMark.shown
+g.g.BAGS[book.id]=None; ns.Scan(); assert not g.g.PLATE.loMark.shown
+print('head mark ok')

@@ -8,6 +8,7 @@
 - Navigate and Guide me now open the map to show the way (not during combat).
 - The path now shows on the minimap too. You can turn this off in Settings.
 - Flight paths curve through the stops on the way instead of arching. Fly one once and it follows that exact flight.
+- The librarian shows with a "!" on the minimap too while you carry their book, even with low level quests turned off. With friendly nameplates on, the "!" is over their head as well.
 - Books wait until the Spoken add-on has finished talking.
 - Books talk over chat read aloud by Spoken Players, which is cut off while they speak. You can turn this off in Settings.
 - While you're flying, the path shows the rest of the flight and the way on from where you land.

@@ -8,7 +8,7 @@ local CAST = {
 	{ "Slate", "I'm not heavy. I'm well grounded." },
 	{ "Quill", "Curious? Me too. What's that?" },
 	{ "Vol", "Number 23. You missed 22 great ones." },
-	{ "Al", "Forecast: mostly underwater." },
+	{ "Luna", "Forecast: mostly underwater." },
 	{ "Cog", "Roses are red, gears are too." },
 	{ "Runa", "Ogres can't read me. I checked." },
 	{ "Glimmer", "Do these pages make me look magical?" },

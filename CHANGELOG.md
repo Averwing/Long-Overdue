@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.0.4
+
+**Release name:** Long Overdue v1.0.4
+
+### Changed
+
+- The Nar'thalas Almanac mascot is now called Luna. Her old name, Al, looked like "AI" in the game.
+
 ## v1.0.3
 
 **Release name:** Long Overdue v1.0.3

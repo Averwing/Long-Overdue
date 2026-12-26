@@ -1,8 +1,8 @@
 # Long Overdue - Changelog
 
-## v1.1.3
+## v1.1.1
 
-**Release name:** Long Overdue v1.1.3
+**Release name:** Long Overdue v1.1.1
 
 ### Changed
 - "Guide me" is gone from the book card. Use "Start route", or right-click a book in the list to be guided to it.

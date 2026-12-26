@@ -214,6 +214,15 @@ function ns.WalkPath(continent, north, west, toNorth, toWest)
 				local n, w = Middle(square)
 				cached[#cached + 1] = { continent, n, w }
 			end
+			-- Squares make a staircase; twice round each corner with its neighbours.
+			for _ = 1, 2 do
+				local before = cached[1]
+				for i = 2, #cached - 1 do
+					local here, after = cached[i], cached[i + 1]
+					cached[i] = { continent, (before[2] + 2 * here[2] + after[2]) / 4, (before[3] + 2 * here[3] + after[3]) / 4 }
+					before = here
+				end
+			end
 		end
 	end
 	return cached or nil

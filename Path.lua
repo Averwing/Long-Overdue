@@ -2,17 +2,17 @@
 -- water, and on to the book. Straight lines from point to point; it doesn't know the roads.
 local _, ns = ...
 
-local dots, rims, marks = {}, {}, {}
-local ROUND = "Interface\\CHARACTERFRAME\\TempPortraitAlphaMask" -- the game's plain white circle
--- Walking is spaced green dots. A ride is a solid line: blue by boat, purple by zeppelin,
--- orange by flight path.
--- size and gap are in screen pixels.
+local dots, lines, rims, marks = {}, {}, {}, {}
+local DOT = "Interface\\AddOns\\LongOverdue\\Textures\\Dot" -- a crisp circle with a dark edge
+-- Walking is evenly spaced green dots. A ride is one smooth line: blue by boat, purple by
+-- zeppelin, orange by flight path. size and gap are in screen pixels.
 local STYLE = {
-	walk = { color = { 0.3, 1, 0.35 }, size = 7, gap = 13 },
-	boat = { color = { 0.25, 0.65, 1 }, size = 5, gap = 3 },
-	zeppelin = { color = { 0.8, 0.45, 1 }, size = 5, gap = 3 },
-	flight = { color = { 1, 0.55, 0.1 }, size = 5, gap = 3 },
+	walk = { color = { 0.35, 1, 0.4 }, size = 10, gap = 14 },
+	boat = { color = { 0.3, 0.7, 1 }, size = 3.5, gap = 3 },
+	zeppelin = { color = { 0.82, 0.5, 1 }, size = 3.5, gap = 3 },
+	flight = { color = { 1, 0.6, 0.15 }, size = 3.5, gap = 3 },
 }
+local PIECES = 40 -- straight pieces in one arc
 
 -- What to draw a path to: a place you picked, or the next stop of a route.
 local function Target()
@@ -55,7 +55,7 @@ function ns.PathPoints()
 end
 
 function ns.DrawPath(layer, mapID, scale, canvas)
-	local used, labels = 0, 0
+	local used, drawn, labels = 0, 0, 0
 	local points = ns.db.mapPins and mapID and ns.PathPoints()
 	if points then
 		local width, height = canvas:GetWidth(), canvas:GetHeight()
@@ -75,38 +75,59 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 					local side = dx >= 0 and 1 or -1
 					bx, by = side * dy / long * long * 0.22, -side * dx / long * long * 0.22
 				end
-				local spots = {}
-				if a.ride then
-					local steps = math.min(500, math.max(1, math.floor(long * 1.1 * scale / style.gap)))
-					for step = 0, steps do spots[#spots + 1] = step / steps end
+				local function At(t)
+					return px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
+				end
+				local function Inside(x, y) return x >= 0 and x <= width and y >= 0 and y <= height end
+				if a.ride and layer.CreateLine then
+					-- Lines are drawn piece by piece: a dark one underneath, the colour on top.
+					for piece = 1, PIECES do
+						local x1a, y1a = At((piece - 1) / PIECES)
+						local x2a, y2a = At(piece / PIECES)
+						if Inside(x1a, y1a) and Inside(x2a, y2a) then
+							drawn = drawn + 1
+							local line, rim = lines[drawn], rims[drawn]
+							if not line then
+								rim = layer:CreateLine(nil, "BORDER")
+								line = layer:CreateLine(nil, "ARTWORK")
+								lines[drawn], rims[drawn] = line, rim
+							end
+							rim:SetColorTexture(0.05, 0.04, 0.02, 0.9)
+							line:SetColorTexture(style.color[1], style.color[2], style.color[3])
+							for part, thick in pairs({ [line] = style.size, [rim] = style.size + 3 }) do
+								part:SetThickness(thick / scale)
+								part:SetStartPoint("TOPLEFT", canvas, x1a, -y1a)
+								part:SetEndPoint("TOPLEFT", canvas, x2a, -y2a)
+								part:Show()
+							end
+						end
+					end
 					carry = 0
 				else
-					local gap, d = style.gap / scale, carry
-					while d <= long and #spots < 500 do
-						spots[#spots + 1] = long > 0 and d / long or 0
+					local spots, gap = {}, style.gap / scale
+					local d = a.ride and 0 or carry
+					local reach = a.ride and long * 1.1 or long
+					while d <= reach and #spots < 500 do
+						spots[#spots + 1] = long > 0 and d / reach or 0
 						d = d + gap
 					end
-					carry = d - long
-				end
-				for _, t in ipairs(spots) do
-					local x, y = px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
-					if x >= 0 and x <= width and y >= 0 and y <= height then
-						used = used + 1
-						local dot, rim = dots[used], rims[used]
-						if not dot then
-							rim = layer:CreateTexture(nil, "BORDER")
-							rim:SetTexture(ROUND)
-							rim:SetVertexColor(0, 0, 0)
-							dot = layer:CreateTexture(nil, "ARTWORK")
-							dot:SetTexture(ROUND)
-							dots[used], rims[used] = dot, rim
-						end
-						dot:SetVertexColor(style.color[1], style.color[2], style.color[3])
-						for part, size in pairs({ [dot] = style.size, [rim] = style.size + 3 }) do
-							part:SetSize(size / scale, size / scale)
-							part:ClearAllPoints()
-							part:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
-							part:Show()
+					carry = a.ride and 0 or d - long
+					for _, t in ipairs(spots) do
+						local x, y = At(t)
+						if Inside(x, y) then
+							used = used + 1
+							local dot = dots[used]
+							if not dot then
+								dot = layer:CreateTexture(nil, "OVERLAY")
+								dot:SetTexture(DOT)
+								dots[used] = dot
+							end
+							dot:SetVertexColor(style.color[1], style.color[2], style.color[3])
+							local size = (a.ride and 10 or style.size) / scale
+							dot:SetSize(size, size)
+							dot:ClearAllPoints()
+							dot:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
+							dot:Show()
 						end
 					end
 				end
@@ -133,8 +154,9 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 			end
 		end
 	end
-	for i = used + 1, #dots do
-		dots[i]:Hide()
+	for i = used + 1, #dots do dots[i]:Hide() end
+	for i = drawn + 1, #lines do
+		lines[i]:Hide()
 		rims[i]:Hide()
 	end
 	for i = labels + 1, #marks do marks[i]:Hide() end

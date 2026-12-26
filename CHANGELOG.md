@@ -7,7 +7,7 @@
 ### New
 - The world map shows the way to the book you picked: green dots where you walk, a blue line by boat and a purple line by zeppelin.
 - Directions use flight paths (orange line) when flying is quicker. Open any flight master once so only yours are used.
-- Rides arc across the map.
+- Rides arc across the map as smooth lines.
 - Learns paths as you travel: map paths follow ground you or your group have walked. You can turn this off in Settings.
 - Players with Long Overdue who are near each other swap walked paths, without group or chat messages. You can turn this off in Settings.
 - The Steamwheedle Port to Powderfuse Port boat.

@@ -21,14 +21,9 @@ local function Land(continent)
 end
 
 -- One walker is at this spot now. Links it to the square they were in before.
-function ns.Tread(who, continent, north, west)
-	local was = last[who]
-	local key = continent and Key(north, west)
-	last[who] = key and { continent = continent, key = key, north = north, west = west } or nil
-	if not was or not key or was.continent ~= continent or was.key == key then return end
-	if (was.north - north) ^ 2 + (was.west - west) ^ 2 > STEP * STEP then return end
+local function Link(continent, a, b)
 	local land = Land(continent)
-	for _, pair in ipairs({ { was.key, key }, { key, was.key } }) do
+	for _, pair in ipairs({ { a, b }, { b, a } }) do
 		local from, to = pair[1], pair[2]
 		if not land[from] then
 			if ns.db.trails.size >= MOST then return end
@@ -38,6 +33,97 @@ function ns.Tread(who, continent, north, west)
 		land[from][to] = true
 	end
 	cachedKey = nil
+end
+
+-- Swapping paths with other players who have the add-on and are close by (yell range).
+-- Message: "T;<continent>;x,y x,y x,y|x,y x,y"  squares in the order walked; "|" is a break.
+local PREFIX = "LOTRAIL"
+local SEND_EVERY, MOST_SQUARES = 20, 24
+local outbox, heardAt = {}, {}
+
+local function Square(key)
+	local x = math.floor(key / 100000 + 0.5)
+	return x, key - x * 100000
+end
+local function Remember(continent, from, to)
+	local run = outbox[#outbox]
+	if not run or run.continent ~= continent or run[#run] ~= from then
+		run = { continent = continent, from }
+		outbox[#outbox + 1] = run
+	end
+	run[#run + 1] = to
+	while #outbox > 8 do table.remove(outbox, 1) end
+end
+
+function ns.PackTrail()
+	local first = outbox[1]
+	if not first then return end
+	local parts, count = {}, 0
+	while outbox[1] and outbox[1].continent == first.continent and count < MOST_SQUARES - 1 do
+		local run, squares = outbox[1], {}
+		while run[1] and count < MOST_SQUARES do
+			squares[#squares + 1] = string.format("%d,%d", Square(table.remove(run, 1)))
+			count = count + 1
+		end
+		if #squares > 1 then parts[#parts + 1] = table.concat(squares, " ") end
+		if #run == 0 then table.remove(outbox, 1) end
+	end
+	if #parts > 0 then return "T;" .. first.continent .. ";" .. table.concat(parts, "|") end
+end
+
+function ns.HearTrail(text, sender)
+	if not ns.db.learn or not ns.db.sharePaths or #text > 255 then return end
+	local continent, body = text:match("^T;(%d+);([%d%-, |]+)$")
+	continent = tonumber(continent)
+	-- the two continents only, and one message per player every few seconds
+	if continent ~= 0 and continent ~= 1 then return end
+	local now = GetTime()
+	if heardAt[sender] and now - heardAt[sender] < 10 then return end
+	heardAt[sender] = now
+	local taken = 0
+	for run in body:gmatch("[^|]+") do
+		local px, py
+		for x, y in run:gmatch("(%-?%d+),(%-?%d+)") do
+			x, y = tonumber(x), tonumber(y)
+			taken = taken + 1
+			if taken > MOST_SQUARES or math.abs(x) > 1000 or math.abs(y) > 1000 then return end
+			-- only squares close enough to have been walked between
+			if px and math.abs(x - px) <= 3 and math.abs(y - py) <= 3 and (x ~= px or y ~= py) then
+				Link(continent, px * 100000 + py, x * 100000 + y)
+			end
+			px, py = x, y
+		end
+	end
+end
+
+local function Share()
+	if not ns.db.sharePaths or (IsInInstance and IsInInstance()) or InCombatLockdown()
+		or (C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()) then return end
+	local text = ns.PackTrail()
+	if text then pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, "YELL") end
+end
+
+ns.On("LOGIN", function()
+	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+	local ear = CreateFrame("Frame")
+	ear:RegisterEvent("CHAT_MSG_ADDON")
+	ear:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
+		if ns.IsSecret(prefix) or ns.IsSecret(text) or ns.IsSecret(sender) or prefix ~= PREFIX then return end
+		local me = UnitName and UnitName("player")
+		if channel ~= "YELL" or (sender:match("^[^%-]+")) == me then return end
+		ns.HearTrail(text, sender)
+	end)
+end)
+
+function ns.Tread(who, continent, north, west)
+	local was = last[who]
+	local key = continent and Key(north, west)
+	last[who] = key and { continent = continent, key = key, north = north, west = west } or nil
+	if not was or not key or was.continent ~= continent or was.key == key then return end
+	if (was.north - north) ^ 2 + (was.west - west) ^ 2 > STEP * STEP then return end
+	Link(continent, was.key, key)
+	-- only your own steps are passed on
+	if who == "player" and ns.db.sharePaths then Remember(continent, was.key, key) end
 end
 
 -- The square walked before that is closest to a spot, if there is one close by.
@@ -148,11 +234,16 @@ local function Walker(unit)
 	ns.Tread(unit, continent, north, west)
 end
 
-local ticker, wait = CreateFrame("Frame"), 0
+local ticker, wait, sharing = CreateFrame("Frame"), 0, SEND_EVERY
 ticker:SetScript("OnUpdate", function(_, elapsed)
 	wait = wait - elapsed
 	if wait > 0 or not ns.db or not ns.db.learn then return end
 	wait = 1
+	sharing = sharing - 1
+	if sharing <= 0 then
+		sharing = SEND_EVERY
+		Share()
+	end
 	Walker("player")
 	if IsInGroup and IsInGroup() then
 		local raid = IsInRaid and IsInRaid()

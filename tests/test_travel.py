@@ -66,3 +66,19 @@ assert any(p[2]>500 and p[3]<100 for p in way.values()), 'did not follow the cor
 ns.db.learn=False; assert ns.WalkPath(0,0,0,600,600) is None
 ns.db.learn=True; assert ns.WalkPath(1,0,0,600,600) is None
 g.tick(.05,40); print('trails ok')
+
+# Paths passed between players.
+a=Game(level=60); b=Game(level=60)
+for i in range(0,21): a.ns.Tread('player',0,i*30,-300)
+msgs=[]
+while True:
+    m=a.ns.PackTrail()
+    if not m: break
+    assert len(m)<=255, len(m); msgs.append(m)
+assert msgs
+for i,m in enumerate(msgs): b.ns.HearTrail(m,'x%d'%i)
+assert b.ns.WalkPath(0,0,-300,600,-300), 'nothing learned'
+size=b.ns.db.trails.size
+for bad in ('T;9;1,1 1,2','T;0;1,1 500,500','hello','T;0;99999,1 99999,2'): b.ns.HearTrail(bad,bad)
+assert b.ns.db.trails.size==size
+print('sharing ok')

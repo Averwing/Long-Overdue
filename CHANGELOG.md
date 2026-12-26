@@ -5,7 +5,7 @@
 **Release name:** Long Overdue v1.1.1
 
 ### Changed
-- One route button instead of two: "Start route" is gone from the bottom of the window. Use "Guide me" on a book, or type /overdue route for a tour of every missing book.
+- One route button instead of two: "Guide me" is gone from the book card. "Start route" stays, and you can still right-click a book in the list to be guided to it.
 
 ## v1.1.0
 

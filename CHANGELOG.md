@@ -6,6 +6,7 @@
 
 ### Changed
 - Book characters now match what you find in the world: Slate is a stone tablet, Nara is a scroll, Spud is a book and Gaze is a bundle of research notes.
+- New voices for Rumble, Presto and Crumpet to suit their characters, and Dozy now knows it is a scroll.
 
 ## v1.1.1
 

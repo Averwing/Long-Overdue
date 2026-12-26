@@ -14,7 +14,7 @@ local CAST = {
 	{ "Glimmer", "Do these pages make me look magical?" },
 	{ "Step Three", "Step three: you missed step two." },
 	{ "Singe", "Minor burns are part of the charm." },
-	{ "Dozy", "Zzz... just five more pages... zzz." },
+	{ "Dozy", "Zzz... just five more lines... zzz." },
 	{ "Rumble", "The land is cross. So am I." },
 	{ "Stitches", "Some assembly was required." },
 	{ "Goaz", "Nobody can read me. It's lonely." },

@@ -51,11 +51,11 @@ ns.voices = {
 		done = { "A quiet library? With all these flammable books? Oh, I like it here.", 3.6 },
 	},
 	[209846] = {
-		near = { { "Shh. You're dreaming. In this dream, you pick up the book. It's a very good dream.", 8.3 }, { "I was having such a nice nap in this damp cave. Five more minutes.", 6.4 } },
+		near = { { "Shh. You're dreaming. In this dream, you pick up the scroll. It's a very good dream.", 8.6 }, { "I was having such a nice nap in this damp cave. Five more minutes.", 6.4 } },
 		done = { "Mmm. A warm dry shelf. Wake me in a thousand years.", 6.2 },
 	},
 	[209851] = {
-		near = { { "I am the fury of the land! The land is very upset! Mostly about litter!", 4.4 }, { "Hey! You! Wipe your boots! The land has to lie there and take that!", 3.5 } },
+		near = { { "I am the fury of the land! The land is very upset! Mostly about litter!", 4.4 }, { "Hey! You! Wipe your boots! The land has to lie there and take that!", 3.6 } },
 		done = { "Fine. The land is calm now. The land says thank you. Don't let it go to your head.", 4.6 },
 	},
 	[209849] = {
@@ -119,12 +119,12 @@ ns.voices = {
 		done = { "Filed with precision. One librarian, one shelf, zero sparks. Excellent.", 4.8 },
 	},
 	[220353] = {
-		near = { { "I can conjure water, bread, and mild disappointment. Which would you like?", 4.0 }, { "Abracadabra! No? Sometimes it takes a moment. Pick me up anyway.", 3.6 } },
-		done = { "Poof! I'm on the shelf. You did the walking, but I did the poof.", 3.3 },
+		near = { { "I can conjure water, bread, and mild disappointment. Which would you like?", 4.0 }, { "Abracadabra! No? Sometimes it takes a moment. Pick me up anyway.", 4.0 } },
+		done = { "Poof! I'm on the shelf. You did the walking, but I did the poof.", 3.5 },
 	},
 	[220348] = {
-		near = { { "Excuse me. One does not simply walk past a book. One says good afternoon.", 4.3 }, { "Posture, please. And if you must loot an ogre, at least thank him.", 3.5 } },
-		done = { "You returned me, and you wiped your feet. I could cry. Politely.", 3.5 },
+		near = { { "Excuse me. One does not simply walk past a book. One says good afternoon.", 4.6 }, { "Posture, please. And if you must loot an ogre, at least thank him.", 4.2 } },
+		done = { "You returned me, and you wiped your feet. I could cry. Politely.", 4.3 },
 	},
 	[228134] = {
 		near = { { "Lost? Northern Kalimdor, turn left at the big tree. All of the trees are big.", 4.3 }, { "I have maps, I have tips, and I have never once asked for directions.", 3.6 } },

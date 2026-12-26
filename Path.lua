@@ -19,7 +19,8 @@ local function Target()
 	if ns.navigating then return ns.navigating end
 	if ns.tracked then return ns.tracked end
 	if ns.char and ns.char.routeActive then return ns.route[1] end
-	if ns.db.navigator and ns.NavigatorTarget then return (ns.NavigatorTarget()) end
+	-- Not on top of a path Pack Rat is showing, unless you picked a book yourself.
+	if ns.db.navigator and ns.NavigatorTarget and not ns.PackRatGuiding() then return (ns.NavigatorTarget()) end
 end
 
 -- Where a world position falls on the shown map, as 0..1. It may be off the edge.

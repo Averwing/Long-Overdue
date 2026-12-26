@@ -166,6 +166,12 @@ function ns.NearestLoc(book)
 	return best or book.locs[1], bestDist
 end
 
+-- Pack Rat, the sister add-on, has its own arrow and map path. While they're up, make room.
+function ns.PackRatGuiding()
+	local panel = PackRatGuide
+	return panel and panel.IsShown and panel:IsShown() and true or false
+end
+
 -- Navigation ----------------------------------------------------------------
 -- Points the navigator at a place. Also uses TomTom or the game's own pin when that is switched on.
 function ns.SetWaypoint(loc, title)
@@ -174,6 +180,7 @@ function ns.SetWaypoint(loc, title)
 		TomTom:AddWaypoint(loc.map, loc.x / 100, loc.y / 100, { title = title, from = "Long Overdue", persistent = false })
 	elseif (ns.db.gamePin or not ns.db.navigator) and C_Map.CanSetUserWaypointOnMap(loc.map) then
 		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
+		ns.pinSet = true
 		C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 	end
 	if ns.db.navigator then ns.Guide(loc) end
@@ -279,6 +286,7 @@ function ns.Track(loc)
 		return
 	end
 	C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
+	ns.pinSet = true
 	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 	ns.tracked = loc
 	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
@@ -287,7 +295,10 @@ function ns.Track(loc)
 end
 function ns.StopTracking()
 	ns.tracked = nil
-	if C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
+	if ns.pinSet and C_Map.ClearUserWaypoint then
+		ns.pinSet = nil
+		C_Map.ClearUserWaypoint()
+	end
 	ns.Fire("UPDATE")
 end
 -- A book you no longer need stops being tracked.

@@ -259,6 +259,13 @@ local function Think()
 	-- A librarian has done their job once you're standing in front of them.
 	if mode == "guide" and not target.book and (ns.Distance(target) or 99) < 5 then ns.Guide(nil) end
 	nav:SetScale(ns.db.navScale / 100 * SIZE)
+	-- Sit beside Pack Rat's arrow while it is up, unless you've put ours somewhere yourself.
+	local aside = not ns.db.navPos and ns.PackRatGuiding() and 320 or 0
+	if not ns.db.navPos and aside ~= (nav.aside or 0) then
+		nav.aside = aside
+		nav:ClearAllPoints()
+		nav:SetPoint("TOP", UIParent, "TOP", aside, -70)
+	end
 	nav:SetShown(show)
 end
 

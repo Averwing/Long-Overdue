@@ -104,13 +104,6 @@ local function Build()
 	end)
 	grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-	-- A plain red X beside the arrow.
-	nav.close = CreateFrame("Button", nil, nav, "UIPanelCloseButton")
-	nav.close:SetSize(32, 32)
-	nav.close:SetPoint("CENTER", nav, "TOP", 70, -18)
-	nav.close:SetFrameLevel(grip:GetFrameLevel() + 2)
-	nav.close:SetScript("OnClick", Dismiss)
-
 	nav.ring = S.Put(nav, "ring", 124, 99, "BACKGROUND")
 	nav.ring:SetPoint("CENTER", nav, "TOP", 0, -50)
 	nav.arrow = nav:CreateTexture(nil, "ARTWORK")
@@ -122,6 +115,11 @@ local function Build()
 	banner:SetPoint("TOP", nav, "TOP", 0, -104)
 	banner:SetSize(250, 46)
 	nav.banner = banner
+	-- A plain red X sitting on the right end of the green bar.
+	nav.close = CreateFrame("Button", nil, banner, "UIPanelCloseButton")
+	nav.close:SetSize(28, 28)
+	nav.close:SetPoint("CENTER", banner, "TOPRIGHT", -12, -1)
+	nav.close:SetScript("OnClick", Dismiss)
 	nav.name = S.Text(banner, 16, S.GOLD, "head", "CENTER")
 	nav.name:SetPoint("TOP", 0, -7)
 	nav.name:SetWordWrap(false)

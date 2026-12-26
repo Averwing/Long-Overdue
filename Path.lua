@@ -74,6 +74,18 @@ function ns.PathReport()
 		name, #points, placed, tostring(mapID), #dots, #lines)
 end
 
+-- A ride to another continent has one end this map can't hold. Which way it lies, as seen on
+-- the world map: Kalimdor to the west, the Eastern Kingdoms to the east.
+local function Heading(a, b, width, height)
+	local ax, ay = OnMap(947, a[1], a[2], a[3])
+	local bx, by = OnMap(947, b[1], b[2], b[3])
+	local dx, dy = b[1] == 1 and -1 or 1, 0
+	if ax and bx then dx, dy = (bx - ax) * width, (by - ay) * height end
+	local long = math.sqrt(dx * dx + dy * dy)
+	if long > 0 then return dx / long, dy / long end
+	return 1, 0
+end
+
 local last -- the points drawn last, so zooming doesn't work the whole way out again
 
 function ns.DrawPath(layer, mapID, scale, canvas, zooming)
@@ -89,6 +101,17 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 			local a, b = points[i], points[i + 1]
 			local x1, y1 = OnMap(mapID, a[1], a[2], a[3])
 			local x2, y2 = OnMap(mapID, b[1], b[2], b[3])
+			local off -- the far end of a ride, past the edge of this map
+			if a.ride and (x1 == nil) ~= (x2 == nil) then
+				local ux, uy = Heading(a, b, width, height)
+				local reach = 0.7 -- in map widths: far enough to leave the map
+				if x1 then
+					x2, y2 = x1 + ux * reach, y1 + uy * reach * width / height
+				else
+					x1, y1 = x2 - ux * reach, y2 - uy * reach * width / height
+				end
+				off = true
+			end
 			if x1 and x2 then
 				local px, py = x1 * width, y1 * height
 				local dx, dy = x2 * width - px, y2 * height - py
@@ -98,7 +121,8 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				local bx, by = 0, 0
 				if a.ride and long > 0 then
 					local side = dx >= 0 and 1 or -1
-					bx, by = side * dy / long * long * 0.22, -side * dx / long * long * 0.22
+					local bulge = off and 0.1 or 0.22 -- flatter when leaving, so it stays in view
+					bx, by = side * dy / long * long * bulge, -side * dx / long * long * bulge
 				end
 				local function At(t)
 					return px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)

@@ -34,7 +34,7 @@ l.execute('''C_Map.GetMapPosFromWorldPos=function(c,v,m) local b=WB[m] if not b 
 p=ns.WorldPos(l.table_from({'map':1420,'x':62,'y':65})); g.at((p[0],p[1],p[2]))
 ns.SetWaypoint(l.table_from({'map':1411,'x':45,'y':40,'name':'test'}))
 pts=ns.PathPoints(); assert len(pts)==4, len(pts)
-layer=l.eval('CreateFrame("Frame")'); canvas=l.eval('CreateFrame("Frame")'); canvas.SetSize(canvas,1000,667)
+layer=l.eval('(function() local f=CreateFrame("Frame") f.CreateLine=function() local o={} for _,k in ipairs({"SetColorTexture","SetThickness","SetStartPoint","SetEndPoint","Show","Hide"}) do o[k]=function() end end return o end return f end)()'); canvas=l.eval('CreateFrame("Frame")'); canvas.SetSize(canvas,1000,667)
 for m in (1415,1414,1420): ns.DrawPath(layer,m,1,canvas)
 ns.Guide(None); assert ns.navigating is None and ns.PathPoints() is None
 ns.DrawPath(layer,1415,1,canvas)

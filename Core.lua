@@ -582,6 +582,7 @@ end
 SLASH_LONGOVERDUE1, SLASH_LONGOVERDUE2 = "/overdue", "/lo"
 SlashCmdList.LONGOVERDUE = function(input)
 	local word = strtrim(input or ""):lower()
+	if word == "path" then return ns.Print(ns.PathReport()) end
 	if word == "" then
 		ns.ToggleWindow()
 	else

@@ -14,11 +14,12 @@ local STYLE = {
 }
 local PIECES = 40 -- straight pieces in one arc
 
--- What to draw a path to: a place you picked, or the next stop of a route.
+-- What to draw a path to: a place you picked, or else whatever the arrow is pointing at.
 local function Target()
 	if ns.navigating then return ns.navigating end
 	if ns.tracked then return ns.tracked end
 	if ns.char and ns.char.routeActive then return ns.route[1] end
+	if ns.db.navigator and ns.NavigatorTarget then return (ns.NavigatorTarget()) end
 end
 
 -- Where a world position falls on the shown map, as 0..1. It may be off the edge.
@@ -52,6 +53,24 @@ function ns.PathPoints()
 		end
 	end
 	return full
+end
+
+-- Says why there is or isn't a path on the map you have open (/lo path).
+function ns.PathReport()
+	local target = Target()
+	if not ns.db.mapPins then return "Map path: off, because books on the map are turned off." end
+	if not target then return "Map path: nothing to draw to. Pick a book on the map, or walk near one." end
+	local name = target.book and ns.BookName(target.book) or target.name or "a spot"
+	if not ns.PlayerPos() then return "Map path to " .. name .. ": the game won't say where you are in here." end
+	local points = ns.PathPoints()
+	if not points then return "Map path to " .. name .. ": the game can't place it in the world." end
+	local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
+	local placed = 0
+	for _, p in ipairs(points) do
+		if mapID and OnMap(mapID, p[1], p[2], p[3]) then placed = placed + 1 end
+	end
+	return string.format("Map path to %s: %d points, %d fit on map %s, %d dots and %d lines made.",
+		name, #points, placed, tostring(mapID), #dots, #lines)
 end
 
 function ns.DrawPath(layer, mapID, scale, canvas)

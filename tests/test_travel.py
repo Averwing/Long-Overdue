@@ -56,3 +56,13 @@ assert not ns.char.taxi
 ns.char.taxi=l.table_from({"Undercity, Tirisfal":True,"Light's Hope Chapel, Eastern Plaguelands":True})
 r=ns.Directions(ns.Journey(goal)); print(r); assert r.startswith('Fly from Undercity to Light'), r
 print('flight ok')
+
+# Walked ground is remembered and followed, round a corner.
+g=Game(level=60); ns=g.ns
+for i in range(0,21): ns.Tread('me',0,i*30,0)
+for i in range(1,21): ns.Tread('me',0,600,i*30)
+way=ns.WalkPath(0,0,0,600,600); assert way, 'no path'
+assert any(p[2]>500 and p[3]<100 for p in way.values()), 'did not follow the corner'
+ns.db.learn=False; assert ns.WalkPath(0,0,0,600,600) is None
+ns.db.learn=True; assert ns.WalkPath(1,0,0,600,600) is None
+g.tick(.05,40); print('trails ok')

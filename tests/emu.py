@@ -5,7 +5,7 @@ from PIL import ImageFont
 import os
 HERE=os.path.dirname(os.path.abspath(__file__))+'/'
 A=os.path.dirname(HERE[:-1])+'/'
-ORDER='Data Skin Mascots Core Route Travel Navigator Path Group Characters Voices Talk Desk WorldMap Minimap Window Options'.split()
+ORDER='Data Skin Mascots Core Route Travel Navigator Trails Path Group Characters Voices Talk Desk WorldMap Minimap Window Options'.split()
 def fpath(f): return A+'Fonts/Heading.ttf' if 'Heading' in f else A+'Fonts/Card.ttf'
 def strip(t): return re.sub(r'\|c[0-9a-f]{8}|\|r','',t)
 class Game:

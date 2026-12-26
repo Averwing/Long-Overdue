@@ -17,6 +17,7 @@ Core.lua
 Route.lua
 Travel.lua
 Navigator.lua
+Trails.lua
 Path.lua
 Group.lua
 Characters.lua

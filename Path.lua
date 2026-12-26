@@ -42,7 +42,16 @@ function ns.PathPoints()
 		points[#points + 1] = { bc, bn, bw }
 	end
 	points[#points + 1] = { c, n, w }
-	return points
+	-- Where you walk, follow ground that has been walked before.
+	local full = {}
+	for i, a in ipairs(points) do
+		full[#full + 1] = a
+		local b = points[i + 1]
+		if b and not a.ride and a[1] == b[1] then
+			for _, spot in ipairs(ns.WalkPath(a[1], a[2], a[3], b[2], b[3]) or {}) do full[#full + 1] = spot end
+		end
+	end
+	return full
 end
 
 function ns.DrawPath(layer, mapID, scale, canvas)
@@ -50,6 +59,7 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 	local points = ns.db.mapPins and mapID and ns.PathPoints()
 	if points then
 		local width, height = canvas:GetWidth(), canvas:GetHeight()
+		local carry = 0 -- how far into the next walking piece its first dot falls
 		for i = 1, #points - 1 do
 			local a, b = points[i], points[i + 1]
 			local x1, y1 = OnMap(mapID, a[1], a[2], a[3])
@@ -65,9 +75,20 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 					local side = dx >= 0 and 1 or -1
 					bx, by = side * dy / long * long * 0.22, -side * dx / long * long * 0.22
 				end
-				local steps = math.min(500, math.max(1, math.floor(long * 1.1 * scale / style.gap)))
-				for step = 0, steps do
-					local t = step / steps
+				local spots = {}
+				if a.ride then
+					local steps = math.min(500, math.max(1, math.floor(long * 1.1 * scale / style.gap)))
+					for step = 0, steps do spots[#spots + 1] = step / steps end
+					carry = 0
+				else
+					local gap, d = style.gap / scale, carry
+					while d <= long and #spots < 500 do
+						spots[#spots + 1] = long > 0 and d / long or 0
+						d = d + gap
+					end
+					carry = d - long
+				end
+				for _, t in ipairs(spots) do
 					local x, y = px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
 					if x >= 0 and x <= width and y >= 0 and y <= height then
 						used = used + 1

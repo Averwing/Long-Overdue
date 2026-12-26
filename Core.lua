@@ -21,7 +21,7 @@ local DB_DEFAULTS = {
 	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
 	minimapButton = true, minimapAngle = 215, professionsButton = true,
 	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
-	talk = true, talkBubble = true, talkVoice = true,
+	learn = true, talk = true, talkBubble = true, talkVoice = true,
 	characters = {},
 }
 local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {} }

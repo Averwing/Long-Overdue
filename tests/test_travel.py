@@ -180,3 +180,19 @@ ns.SetWaypoint(loc); run(); assert not nav()._shown, 'started while the compass 
 l.execute('UP=false'); run(); assert nav()._shown, 'comes back'
 l.execute('UP=true'); run(); ns.Guide(None); run(); l.execute('UP=false'); run(); assert not nav()._shown, 'ended while hidden'
 print('ear licker ok')
+
+# OpenMap: the path carries on past the edge of the zone's own map
+g=Game(level=60); ns=g.ns; l=g.l
+ns.SetWaypoint(g.books[1].locs[1])
+l.execute("""placed={} local make=CreateFrame
+CreateFrame=function(...) local f=make(...)
+ f.CreateTexture=function() local o={} for _,k in ipairs({"SetTexture","SetVertexColor","SetSize","ClearAllPoints","Show","Hide"}) do o[k]=function() end end
+  o.SetPoint=function(_,_,_,_,x) placed[#placed+1]=x end return o end
+ f.CreateLine=function() local o={} for _,k in ipairs({"SetColorTexture","SetThickness","SetStartPoint","SetEndPoint","Show","Hide"}) do o[k]=function() end end return o end
+ return f end
+OpenMapAPI={IsStitched=function() return true end, ArtTopLevel=function() return 3000 end,
+ CanvasFromWorldPos=function(c,n,w) if n==select(1,UnitPosition("player")) then return -0.5,0.5 end return 0.5,0.5 end}""")
+layer=l.eval('CreateFrame("Frame")'); canvas=l.eval('CreateFrame("Frame")'); canvas.SetSize(canvas,1000,667)
+ns.DrawPath(layer,1423,1,canvas)
+assert l.eval('(function() for _,x in ipairs(placed) do if x<0 then return true end end return false end)()'), 'cut off at the edge'
+print('openmap ok')

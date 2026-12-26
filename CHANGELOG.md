@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.1.3
+
+**Release name:** Long Overdue v1.1.3
+
+### Fixed
+- With the OpenMap add-on, the dots no longer stop at the edge of a zone, and books in neighbouring zones now show on the map.
+- With OpenMap, books are no longer hidden under its map artwork.
+
 ## v1.1.2
 
 **Release name:** Long Overdue v1.1.2

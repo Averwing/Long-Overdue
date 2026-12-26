@@ -146,6 +146,11 @@ function ns.WorldPos(loc)
 	end
 	return loc.continent, loc.north, loc.west
 end
+-- OpenMap shows the whole world around the zone you're viewing, past the edges of its map.
+function ns.Stitched()
+	return OpenMapAPI and OpenMapAPI.CanvasFromWorldPos and OpenMapAPI.IsStitched() or false
+end
+
 function ns.PlayerPos()
 	local north, west, _, continent = UnitPosition("player")
 	if ns.IsSecret(north) or not north or not west then return end

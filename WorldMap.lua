@@ -29,8 +29,14 @@ local function Place(loc, x, y, canvas, scale)
 	return pin
 end
 
-local function Position(loc, mapID, isContinent)
+local function Position(loc, mapID, isContinent, stitched)
 	if loc.map == mapID then return loc.x / 100, loc.y / 100 end
+	if stitched then
+		if loc.alt then return end
+		local continent, north, west = ns.WorldPos(loc)
+		if continent then return OpenMapAPI.CanvasFromWorldPos(continent, north, west) end
+		return
+	end
 	if not isContinent or loc.alt then return end
 	loc.onMap = loc.onMap or {}
 	local cached = loc.onMap[mapID]
@@ -51,6 +57,10 @@ end
 
 local function Draw(mapID, scale, zooming)
 	used = 0
+	-- OpenMap paints its own map over Blizzard's, higher than our books would otherwise be.
+	local stitched = ns.Stitched()
+	local art = stitched and OpenMapAPI.ArtTopLevel and OpenMapAPI.ArtTopLevel() or 0
+	layer:SetFrameLevel(math.max(BOOK_LAYER, art + 1))
 	if ns.db.mapPins and mapID then
 		local canvas = WorldMapFrame:GetCanvas()
 		local info = C_Map.GetMapInfo(mapID)
@@ -59,7 +69,7 @@ local function Draw(mapID, scale, zooming)
 			local show, helping = ns.PinState(book)
 			if show then
 				for _, loc in ipairs(book.locs) do
-					local x, y = Position(loc, mapID, isContinent)
+					local x, y = Position(loc, mapID, isContinent, stitched)
 					if x then
 						local pin = Place(loc, x, y, canvas, scale)
 						pin.level, pin.top = layer:GetFrameLevel() + 1, 9000
@@ -71,9 +81,11 @@ local function Draw(mapID, scale, zooming)
 		end
 		if ns.IsCarrying() then
 			local npc = ns.Librarian()
-			if npc and npc.map == mapID then
-				local pin = Place(npc, npc.x / 100, npc.y / 100, canvas, scale)
-				pin.level = HANDIN_LEVEL
+			local x, y
+			if npc then x, y = Position(npc, mapID, false, stitched) end
+			if x then
+				local pin = Place(npc, x, y, canvas, scale)
+				pin.level = math.max(HANDIN_LEVEL, art + 2)
 				ns.StyleLibrarianPin(pin, npc)
 			end
 		end
@@ -97,7 +109,7 @@ local function Attach()
 		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()
 		if not scale or scale <= 0 then return end
 		if dirty or mapID ~= shownMap or scale ~= shownScale then
-			if mapID ~= shownMap and pinged and pinged.map ~= mapID then pinged = nil end
+			if mapID ~= shownMap and pinged and pinged.map ~= mapID and not ns.Stitched() then pinged = nil end
 			shownMap, shownScale, dirty = mapID, scale, false
 			Draw(mapID, scale)
 			since = 0

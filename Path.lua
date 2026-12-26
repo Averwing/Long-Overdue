@@ -32,6 +32,13 @@ local function OnMap(mapID, continent, north, west)
 	if found == mapID and pos then return pos:GetXY() end
 end
 
+-- Where a world position goes on the world map you have open. With OpenMap that can be past the
+-- edge of the zone's own map, where the neighbouring zones are.
+local function Spot(mapID, continent, north, west)
+	if ns.Stitched() then return OpenMapAPI.CanvasFromWorldPos(continent, north, west) end
+	return OnMap(mapID, continent, north, west)
+end
+
 -- The points along the way: { continent, north, west }, with .ride set where you board.
 function ns.PathPoints()
 	local target = Target()
@@ -90,7 +97,7 @@ function ns.PathReport()
 	local mapID = WorldMapFrame and WorldMapFrame:GetMapID()
 	local placed = 0
 	for _, p in ipairs(points) do
-		if mapID and OnMap(mapID, p[1], p[2], p[3]) then placed = placed + 1 end
+		if mapID and Spot(mapID, p[1], p[2], p[3]) then placed = placed + 1 end
 	end
 	return string.format("Map path to %s: %d points, %d fit on map %s, %d dots and %d lines made.",
 		name, #points, placed, tostring(mapID), #dots, #lines)
@@ -198,6 +205,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 	local used, drawn, labels = 0, 0, 0
 	local points = ns.db.mapPins and mapID and (zooming and last or ns.PathPoints())
 	last = points
+	local stitched = ns.Stitched()
 	-- Dots are spaced by zoom steps, so they don't crawl along the path while you zoom.
 	local step = 1.25 ^ math.floor(math.log(scale) / math.log(1.25) + 0.5)
 	if points then
@@ -205,8 +213,8 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 		local carry = 0 -- how far into the next walking piece its first dot falls
 		for i = 1, #points - 1 do
 			local a, b = points[i], points[i + 1]
-			local x1, y1 = OnMap(mapID, a[1], a[2], a[3])
-			local x2, y2 = OnMap(mapID, b[1], b[2], b[3])
+			local x1, y1 = Spot(mapID, a[1], a[2], a[3])
+			local x2, y2 = Spot(mapID, b[1], b[2], b[3])
 			local off -- the far end of a ride, past the edge of this map
 			if a.ride and (x1 == nil) ~= (x2 == nil) then
 				local ux, uy = Heading(a, b, width, height)
@@ -233,7 +241,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				local function At(t)
 					return px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
 				end
-				local function Inside(x, y) return x >= 0 and x <= width and y >= 0 and y <= height end
+				local function Inside(x, y) return stitched or x >= 0 and x <= width and y >= 0 and y <= height end
 				if (a.ride or a.flight) and layer.CreateLine then
 					-- Lines are drawn piece by piece: a dark one underneath, the colour on top.
 					local pieces = a.ride and PIECES or 1
@@ -289,7 +297,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				end
 			end
 			-- Name the ride at the dock where you board it.
-			if (b.ride or b.label) and x2 and x2 >= 0 and x2 <= 1 and y2 >= 0 and y2 <= 1 then
+			if (b.ride or b.label) and x2 and (stitched or x2 >= 0 and x2 <= 1 and y2 >= 0 and y2 <= 1) then
 				labels = labels + 1
 				local mark = marks[labels]
 				if not mark then

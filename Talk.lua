@@ -102,8 +102,33 @@ local function Look()
 	end
 end
 
+-- The Spoken add-on reading a quest, a place or a page.
+local function ReadingAloud()
+	if not (Spoken and Spoken.IsPlaying) then return false end
+	local ran, on = pcall(Spoken.IsPlaying, Spoken)
+	return ran and on and true or false
+end
+
+-- Spoken Players reads chat through the game's text-to-speech. While a book is talking, that is
+-- cut off, so the book is heard. Books are sound files, so this doesn't touch them.
+local function HushChat()
+	if playing and playing.handle and ns.db.talkOverChat and C_VoiceChat and C_VoiceChat.StopSpeakingText then
+		pcall(C_VoiceChat.StopSpeakingText)
+	end
+end
+
 local function Advance()
 	local now = GetTime()
+	if ReadingAloud() then
+		-- It comes first: the book stops, and says its line again afterwards.
+		if playing then
+			table.insert(queue, 1, playing)
+			Stop()
+		end
+		Quiet(GAP)
+		return
+	end
+	HushChat()
 	if playing then
 		if now < endsAt then return end
 		playing = nil
@@ -115,6 +140,7 @@ local function Advance()
 		local item = table.remove(queue, 1)
 		if StillWanted(item) then
 			Play(item)
+			HushChat()
 			return
 		end
 	end
@@ -157,6 +183,12 @@ ears:SetScript("OnEvent", function(_, event, text)
 	heard[event](text)
 end)
 ns.TalkEars = ears
+
+-- A chat line that starts while a book is talking is cut off at once.
+local hush = CreateFrame("Frame")
+pcall(hush.RegisterEvent, hush, "VOICE_CHAT_TTS_PLAYBACK_STARTED")
+hush:SetScript("OnEvent", HushChat)
+ns.HushEars = hush
 
 ns.On("HANDED", function(book) ns.Say(book, "done") end)
 -- The little arrow's two checkmarks. Clearing both turns talking books off altogether.

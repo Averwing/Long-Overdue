@@ -70,3 +70,18 @@ ns.ToggleTalk('talkBubble'); assert not ns.db.talk and not ns.TalkShows('talkBub
 ns.ToggleTalk('talkVoice'); assert ns.db.talk and ns.db.talkVoice and not ns.db.talkBubble
 n=len(played()); ns.Say(a,'done'); step(8); assert len(played())==n+1 and not g.g.LongOverdueBubble._shown
 print('checkmarks ok')
+
+# Books wait for Spoken, and cut off chat read aloud while they talk.
+g=Game(level=60); l=g.l; ns=g.ns
+l.execute("""PLAYS=0 STOPS=0 BUSY=false
+PlaySoundFile=function() PLAYS=PLAYS+1 return true,PLAYS end StopSound=function() end
+C_VoiceChat={StopSpeakingText=function() STOPS=STOPS+1 end}
+Spoken={IsPlaying=function(self) return BUSY end}""")
+a=ns.books[1]
+l.execute('BUSY=true'); ns.Say(a,'done'); step(5); assert g.g.PLAYS==0 and g.g.STOPS==0
+l.execute('BUSY=false'); step(3); assert g.g.PLAYS==1 and g.g.STOPS>0
+l.execute('BUSY=true'); step(1); assert not g.g.LongOverdueBubble._shown
+l.execute('BUSY=false'); step(3); assert g.g.PLAYS==2, 'said again'
+step(30); n=g.g.STOPS; step(3); assert g.g.STOPS==n, 'chat left alone when no book talks'
+ns.db.talkOverChat=False; ns.Say(a,'done'); step(3); assert g.g.STOPS==n
+print('spoken ok')

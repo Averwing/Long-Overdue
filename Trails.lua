@@ -96,6 +96,32 @@ function ns.HearTrail(text, sender)
 	end
 end
 
+-- Pack Rat, the sister add-on, learns routes too, from guild, group and players close by.
+-- Its saved squares are read at login; nothing of Pack Rat's is changed. It files them as
+-- square -> one bit for each of the eight squares next to it.
+local DIRS = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } }
+local KEPT_FOR_YOU = 5000 -- room left for your own walking
+
+function ns.BorrowTrails()
+	local theirs = type(PackRatDB) == "table" and PackRatDB.trails
+	if not ns.db.learn or type(theirs) ~= "table" then return end
+	for continent, land in pairs(theirs) do
+		if (continent == 0 or continent == 1) and type(land) == "table" then
+			for key, mask in pairs(land) do
+				if ns.db.trails and ns.db.trails.size >= MOST - KEPT_FOR_YOU then return end
+				if type(key) == "number" and type(mask) == "number" then
+					local x, y = math.floor(key / 2000) - 1000, key % 2000 - 1000
+					for i, d in ipairs(DIRS) do
+						if math.floor(mask / 2 ^ (i - 1)) % 2 == 1 then
+							Link(continent, x * 100000 + y, (x + d[1]) * 100000 + y + d[2])
+						end
+					end
+				end
+			end
+		end
+	end
+end
+
 local function Share()
 	if not ns.db.sharePaths or (IsInInstance and IsInInstance()) or InCombatLockdown()
 		or (C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()) then return end
@@ -104,6 +130,7 @@ local function Share()
 end
 
 ns.On("LOGIN", function()
+	ns.BorrowTrails()
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
 	local ear = CreateFrame("Frame")
 	ear:RegisterEvent("CHAT_MSG_ADDON")

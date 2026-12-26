@@ -10,7 +10,7 @@
 - Rides arc across the map as smooth lines.
 - The arrow is smaller, with an X on its name bar to cancel navigation.
 - Books and paths on the map stay steady while you zoom.
-- Plays nicely with Pack Rat: the arrows no longer sit on top of each other.
+- Plays nicely with Pack Rat: paths it has learned are used too, and the arrows no longer sit on top of each other.
 - Learns paths as you travel: map paths follow ground you or your group have walked. You can turn this off in Settings.
 - Players with Long Overdue who are near each other swap walked paths, without group or chat messages. You can turn this off in Settings.
 - The Steamwheedle Port to Powderfuse Port boat.

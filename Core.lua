@@ -308,6 +308,8 @@ function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
 	pin.loc, pin.librarian = loc, nil
 	if pin.alert then pin.alert:Hide() end
+	pin.label:ClearAllPoints()
+	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
 	pin.icon:ClearAllPoints()
 	pin.icon:SetPoint("CENTER")
 	if ns.db.mascotPins then
@@ -329,9 +331,9 @@ function ns.StyleLibrarianPin(pin, npc)
 		pin.alert = pin:CreateTexture(nil, "OVERLAY")
 		pin.alert:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
 	end
-	pin.alert:SetSize(size * 0.8, size * 0.8)
+	pin.alert:SetSize(size * 0.6, size * 0.6)
 	pin.alert:ClearAllPoints()
-	pin.alert:SetPoint("BOTTOM", pin, "TOP", 0, -size * 0.15)
+	pin.alert:SetPoint("CENTER", pin, "TOPRIGHT", -size * 0.1, -size * 0.1)
 	pin.alert:Show()
 	pin:SetAlpha(1)
 	pin.icon:ClearAllPoints()
@@ -345,10 +347,13 @@ function ns.StyleLibrarianPin(pin, npc)
 		local taker = ns.ToHandIn(book) and ns.IsUsable(book) and ns.TakenBy(book)
 		if taker and not seen[taker.name] then
 			seen[taker.name] = true
-			names[#names + 1] = taker.name:match("^%S+")
+			names[#names + 1] = taker.name
 		end
 	end
-	pin.label:SetText(table.concat(names, " + "))
+	-- Who to hand in to, under the circle, one name per line.
+	pin.label:ClearAllPoints()
+	pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -2)
+	pin.label:SetText(table.concat(names, "\n"))
 end
 -- Returns show, helping
 function ns.PinState(book)

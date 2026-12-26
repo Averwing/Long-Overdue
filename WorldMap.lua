@@ -75,6 +75,7 @@ local function Draw(mapID, scale)
 		end
 	end
 	for i = used + 1, #pins do pins[i]:Hide() end
+	ns.DrawPath(layer, mapID, scale, WorldMapFrame:GetCanvas())
 end
 
 local function Attach()
@@ -84,13 +85,22 @@ local function Attach()
 	layer:SetAllPoints(canvas)
 	layer:SetFrameLevel(BOOK_LAYER)
 	-- Runs only while the map is open.
-	layer:SetScript("OnUpdate", function()
+	local since = 0
+	layer:SetScript("OnUpdate", function(_, elapsed)
 		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()
 		if not scale or scale <= 0 then return end
 		if dirty or mapID ~= shownMap or scale ~= shownScale then
 			if mapID ~= shownMap and pinged and pinged.map ~= mapID then pinged = nil end
 			shownMap, shownScale, dirty = mapID, scale, false
 			Draw(mapID, scale)
+			since = 0
+		else
+			-- You move while the map is open; keep the dotted path starting where you are.
+			since = since + (elapsed or 0)
+			if since > 0.5 then
+				since = 0
+				ns.DrawPath(layer, mapID, scale, canvas)
+			end
 		end
 	end)
 	layer:SetScript("OnHide", function() pinged, dirty = nil, true end)

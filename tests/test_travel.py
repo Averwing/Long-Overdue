@@ -25,3 +25,36 @@ ns.StylePin(pin,loc,False,False); assert not pin.glow._shown
 ns.StylePin(pin,loc,False,True); assert pin.glow._shown
 ns.SetWaypoint(loc); ns.StylePin(pin,loc,False,False); assert pin.glow._shown
 print('glow ok')
+
+# The path on the world map.
+g=Game(level=60); ns=g.ns; l=g.l; ns.faction='Horde'
+l.execute('WB[1411]={1,-1962,-7250,1808,-1716} WB[1420]={0,3034,-1485,3837,824} WB[1415]={0,16000,-19000,11000,-16000} WB[1414]={1,17000,-19700,12800,-11700} C_Map.GetBestMapForUnit=function() return 1420 end')
+l.execute('''C_Map.GetMapPosFromWorldPos=function(c,v,m) local b=WB[m] if not b or b[1]~=c then return end
+ local n,w=v:GetXY() return m, CreateVector2D((b[2]-w)/(b[2]-b[3]), (b[4]-n)/(b[4]-b[5])) end''')
+p=ns.WorldPos(l.table_from({'map':1420,'x':62,'y':65})); g.at((p[0],p[1],p[2]))
+ns.SetWaypoint(l.table_from({'map':1411,'x':45,'y':40,'name':'test'}))
+pts=ns.PathPoints(); assert len(pts)==4, len(pts)
+layer=l.eval('CreateFrame("Frame")'); canvas=l.eval('CreateFrame("Frame")'); canvas.SetSize(canvas,1000,667)
+for m in (1415,1414,1420): ns.DrawPath(layer,m,1,canvas)
+ns.Guide(None); assert ns.navigating is None and ns.PathPoints() is None
+ns.DrawPath(layer,1415,1,canvas)
+n=0
+def count(t):
+    return sum(1 for v in t._c.values() if v._shown) if t._c else 0
+print('path ok')
+
+# Flight paths are used once a flight master has been opened.
+g=Game(level=60); ns=g.ns; l=g.l; ns.faction='Horde'
+l.execute('''WB[1415]={0,16000,-19000,11000,-16000} WB[1420]={0,3034,-1485,3837,824} WB[1423]={0,-2185,-6056,3800,1219}
+C_Map.GetBestMapForUnit=function() return 1420 end
+local function node(n,x,y) return {name=n, position=CreateVector2D(x,y)} end
+C_TaxiMap={GetTaxiNodesForMap=function(m) if m==1415 then return {node("Undercity, Tirisfal",(16000-240)/35000,(11000-1570)/27000), node("Light's Hope Chapel, Eastern Plaguelands",(16000+5300)/35000,(11000-2300)/27000)} end return {} end}
+NumTaxiNodes=function() return 2 end
+TaxiNodeName=function(i) return ({"Undercity, Tirisfal","Light's Hope Chapel, Eastern Plaguelands"})[i] end
+TaxiNodeGetType=function(i) return i==1 and "CURRENT" or "REACHABLE" end''')
+p=ns.WorldPos(l.table_from({'map':1420,'x':62,'y':65})); g.at((p[0],p[1],p[2]))
+goal=l.table_from({'map':1423,'x':80,'y':58})
+assert not ns.char.taxi
+ns.char.taxi=l.table_from({"Undercity, Tirisfal":True,"Light's Hope Chapel, Eastern Plaguelands":True})
+r=ns.Directions(ns.Journey(goal)); print(r); assert r.startswith('Fly from Undercity to Light'), r
+print('flight ok')

@@ -15,6 +15,10 @@ local cheer, cheerEnds -- a book you just picked up
 function ns.Guide(loc)
 	guide = loc
 	if loc and loc.book then snoozed[loc.book.id] = nil end
+	if not loc and ns.navigating then
+		ns.navigating = nil
+		ns.Fire("UPDATE")
+	end
 	if nav then nav.think = 0 end
 end
 
@@ -185,19 +189,23 @@ local function Paint()
 		local dc, dn, dw = ns.WorldPos(leg.dock)
 		if dc == pc then
 			local far = math.sqrt((dn - pn) ^ 2 + (dw - pw) ^ 2)
-			local Kind = leg.kind == "boat" and "Boat" or "Zeppelin"
+			local Kind = leg.kind == "boat" and "Boat" or leg.kind == "flight" and "Flight" or "Zeppelin"
 			nav.info:SetText(string.format("%s to %s  -  %d yards", Kind, leg.to.name, far))
+			nav.banner:SetWidth(math.max(250, math.min(420, math.max(nav.name:GetStringWidth(), nav.info:GetStringWidth()) + 36)))
+			nav.title = nil
 			local facing = GetPlayerFacing()
 			if far <= 40 or ns.IsSecret(facing) or not facing then
 				ShowMascot(book, true)
-				nav.line:SetText(string.format("Board the %s to %s here.", leg.kind, leg.to.name))
+				nav.line:SetText(leg.kind == "flight" and ("Fly to " .. leg.to.name .. " from here.")
+					or string.format("Board the %s to %s here.", leg.kind, leg.to.name))
 				return
 			end
 			local angle = math.atan2(dw - pw, dn - pn) - facing
 			ShowMascot(book, false)
 			S.Arrow(nav.arrow, angle)
 			nav.arrow:SetVertexColor(ns.ArrowColor(angle))
-			nav.line:SetText(string.format("Take the %s from %s.", leg.kind, leg.dock.name))
+			nav.line:SetText(leg.kind == "flight" and ("Fly from " .. leg.dock.name .. ".")
+				or string.format("Take the %s from %s.", leg.kind, leg.dock.name))
 			return
 		end
 	end
@@ -237,7 +245,7 @@ local function Think()
 		PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
 	end
 	-- A librarian has done their job once you're standing in front of them.
-	if mode == "guide" and not target.book and (ns.Distance(target) or 99) < 5 then guide = nil end
+	if mode == "guide" and not target.book and (ns.Distance(target) or 99) < 5 then ns.Guide(nil) end
 	nav:SetScale(ns.db.navScale / 100)
 	nav:SetShown(show)
 end

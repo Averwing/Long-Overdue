@@ -41,6 +41,38 @@ local LINES = {
 	{ "auber_loop", "southshore", "boat", "Alliance", true },
 }
 local RIDE = 2000 -- what waiting and riding is worth, in yards of travel
+local FLY, FLY_SPEED = 250, 0.4 -- a flight: the fuss of taking off, then this much of a yard per yard
+local CONTINENT_MAPS = { 1414, 1415 }
+
+-- Flight paths. The game only says which ones you have while a flight master's map is open, so
+-- they are noted then. Positions come from the game's list for each continent.
+local function Learn()
+	if not ns.char then return end
+	local known = ns.char.taxi or {}
+	for i = 1, NumTaxiNodes and NumTaxiNodes() or 0 do
+		local kind, name = TaxiNodeGetType(i), TaxiNodeName(i)
+		if name and (kind == "CURRENT" or kind == "REACHABLE") then known[name] = true end
+	end
+	if next(known) then ns.char.taxi = known end
+	ns.journeys = nil
+end
+local taxi = CreateFrame("Frame")
+pcall(taxi.RegisterEvent, taxi, "TAXIMAP_OPENED")
+taxi:SetScript("OnEvent", Learn)
+
+function ns.FlightPoints()
+	local points, known = {}, ns.char and ns.char.taxi
+	if not known or not (C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap) then return points end
+	for _, map in ipairs(CONTINENT_MAPS) do
+		for _, node in ipairs(C_TaxiMap.GetTaxiNodesForMap(map) or {}) do
+			if known[node.name] and node.position then
+				local x, y = node.position:GetXY()
+				points[#points + 1] = { map = map, x = x * 100, y = y * 100, name = node.name:match("^[^,]+") }
+			end
+		end
+	end
+	return points
+end
 local ISLAND = { [1438] = true, [1457] = true } -- Teldrassil and Darnassus: no way off on foot
 
 local function Land(map, continent) return ISLAND[map] and "teldrassil" or continent end
@@ -55,7 +87,7 @@ local function Walk(a, b)
 end
 
 -- The rides to take from where you stand to loc, in order, or nil to go straight there.
-function ns.Journey(loc)
+local function Plan(loc)
 	local continent, north, west = ns.PlayerPos()
 	local goal = loc and Place(loc)
 	if not continent or not goal then return end
@@ -68,9 +100,22 @@ function ns.Journey(loc)
 		if not side or side == ns.faction then
 			places[a], places[b] = places[a] or Place(DOCKS[a]), places[b] or Place(DOCKS[b])
 			if places[a] and places[b] then
-				rides[#rides + 1] = { from = a, to = b, kind = kind }
-				if not oneWay then rides[#rides + 1] = { from = b, to = a, kind = kind } end
+				rides[#rides + 1] = { from = a, to = b, kind = kind, price = RIDE }
+				if not oneWay then rides[#rides + 1] = { from = b, to = a, kind = kind, price = RIDE } end
 			end
+		end
+	end
+	local docks = setmetatable({}, { __index = DOCKS })
+	local flights = ns.FlightPoints()
+	for i, point in ipairs(flights) do
+		docks["taxi" .. i] = point
+		places["taxi" .. i] = Place(point)
+	end
+	for i = 1, #flights do
+		for j = 1, #flights do
+			local a, b = places["taxi" .. i], places["taxi" .. j]
+			local far = i ~= j and a and b and Walk(a, b)
+			if far then rides[#rides + 1] = { from = "taxi" .. i, to = "taxi" .. j, kind = "flight", price = FLY + far * FLY_SPEED } end
 		end
 	end
 
@@ -80,12 +125,12 @@ function ns.Journey(loc)
 	local function Board(here, spent, soFar)
 		for _, ride in ipairs(rides) do
 			local walk = Walk(here, places[ride.from])
-			local total = walk and spent + walk + RIDE
+			local total = walk and spent + walk + ride.price
 			if total and (not cost[ride.to] or total < cost[ride.to]) then
 				cost[ride.to] = total
 				local list = {}
 				for i, leg in ipairs(soFar) do list[i] = leg end
-				list[#list + 1] = { dock = DOCKS[ride.from], to = DOCKS[ride.to], kind = ride.kind }
+				list[#list + 1] = { dock = docks[ride.from], to = docks[ride.to], kind = ride.kind }
 				path[ride.to] = list
 			end
 		end
@@ -105,12 +150,28 @@ function ns.Journey(loc)
 	return legs
 end
 
+-- Asked many times a second by the arrow and the map, so an answer is kept for a second.
+function ns.Journey(loc)
+	if not loc then return end
+	local now = GetTime()
+	local kept = ns.journeys and ns.journeys[loc]
+	if kept and now - kept.at < 1 then return kept.legs end
+	ns.journeys = ns.journeys or setmetatable({}, { __mode = "k" })
+	local legs = Plan(loc)
+	ns.journeys[loc] = { at = now, legs = legs }
+	return legs
+end
+
 -- "Take the zeppelin from Orgrimmar to Undercity, then ..."
 function ns.Directions(legs)
 	local parts = {}
 	for i, leg in ipairs(legs) do
-		parts[i] = string.format("take the %s from %s to %s", leg.kind, leg.dock.name, leg.to.name)
+		if leg.kind == "flight" then
+			parts[i] = string.format("fly from %s to %s", leg.dock.name, leg.to.name)
+		else
+			parts[i] = string.format("take the %s from %s to %s", leg.kind, leg.dock.name, leg.to.name)
+		end
 	end
 	local text = table.concat(parts, ", then ")
-	return (text:gsub("^t", "T")) .. "."
+	return (text:gsub("^%l", string.upper)) .. "."
 end

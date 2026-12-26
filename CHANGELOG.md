@@ -1,5 +1,16 @@
 # Long Overdue - Changelog
 
+## v1.0.7
+
+**Release name:** Long Overdue v1.0.7
+
+### New
+- The world map shows the way to the book you picked: green dots where you walk, a blue line by boat and a purple line by zeppelin.
+- Directions use your flight paths (orange line) when flying is quicker. Open any flight master once so it can learn them.
+
+### Fixed
+- The arrow box no longer cuts off the boat or zeppelin line.
+
 ## v1.0.6
 
 **Release name:** Long Overdue v1.0.6

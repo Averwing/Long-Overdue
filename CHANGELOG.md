@@ -5,7 +5,7 @@
 **Release name:** Long Overdue v1.0.7
 
 ### New
-- The world map shows the way to the book you picked: green dots where you walk, a blue line by boat and a purple line by zeppelin.
+- The world map shows the way to the book you picked: green dots where someone has walked (faded grey dots only show the direction), a blue line by boat and a purple line by zeppelin.
 - Directions use flight paths (orange line) when flying is quicker. Open any flight master once so only yours are used.
 - Rides arc across the map as smooth lines.
 - Put a pin on the map and the arrow and path lead you there, using the game's own waypoint. This is left alone if Pack Rat or another navigation add-on is installed.

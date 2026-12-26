@@ -4,9 +4,11 @@ local _, ns = ...
 
 local dots, lines, rims, marks = {}, {}, {}, {}
 local DOT = "Interface\\AddOns\\LongOverdue\\Textures\\Dot" -- a crisp circle with a dark edge
--- Walking is evenly spaced green dots. A ride is one smooth line: blue by boat, purple by
+-- Walking is evenly spaced green dots where the ground has been walked, faded grey where it
+-- hasn't (that only shows the direction). A ride is one smooth line: blue by boat, purple by
 -- zeppelin, orange by flight path. size and gap are in screen pixels.
 local STYLE = {
+	unknown = { color = { 0.8, 0.8, 0.8 }, alpha = 0.7, size = 8, gap = 18 },
 	walk = { color = { 0.35, 1, 0.4 }, size = 10, gap = 14 },
 	boat = { color = { 0.3, 0.7, 1 }, size = 3.5, gap = 3 },
 	zeppelin = { color = { 0.82, 0.5, 1 }, size = 3.5, gap = 3 },
@@ -50,7 +52,10 @@ function ns.PathPoints()
 		full[#full + 1] = a
 		local b = points[i + 1]
 		if b and not a.ride and a[1] == b[1] then
-			for _, spot in ipairs(ns.WalkPath(a[1], a[2], a[3], b[2], b[3]) or {}) do full[#full + 1] = spot end
+			local known = ns.WalkPath(a[1], a[2], a[3], b[2], b[3])
+			-- Nobody has walked this stretch: the dots can only say which way it is.
+			a.unknown = not known and (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2 > 60 * 60 or nil
+			for _, spot in ipairs(known or {}) do full[#full + 1] = spot end
 		end
 	end
 	return full
@@ -116,7 +121,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				local px, py = x1 * width, y1 * height
 				local dx, dy = x2 * width - px, y2 * height - py
 				local long = math.sqrt(dx * dx + dy * dy)
-				local style = STYLE[a.ride and a.ride.kind or "walk"]
+				local style = STYLE[a.ride and a.ride.kind or a.unknown and "unknown" or "walk"]
 				-- A ride arcs over the map, always bulging upwards; walking goes straight.
 				local bx, by = 0, 0
 				if a.ride and long > 0 then
@@ -171,7 +176,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 								dot:SetTexture(DOT)
 								dots[used] = dot
 							end
-							dot:SetVertexColor(style.color[1], style.color[2], style.color[3])
+							dot:SetVertexColor(style.color[1], style.color[2], style.color[3], style.alpha or 1)
 							local size = (a.ride and 10 or style.size) / scale
 							dot:SetSize(size, size)
 							dot:ClearAllPoints()

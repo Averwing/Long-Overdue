@@ -45,10 +45,8 @@ print('path ok')
 
 # Flight paths are used once a flight master has been opened.
 g=Game(level=60); ns=g.ns; l=g.l; ns.faction='Horde'
-l.execute('''WB[1415]={0,16000,-19000,11000,-16000} WB[1420]={0,3034,-1485,3837,824} WB[1423]={0,-2185,-6056,3800,1219}
+l.execute('''WB[1458]={0,873,-86,1877,1237} WB[1420]={0,3034,-1485,3837,824} WB[1423]={0,-2185,-6056,3800,1219}
 C_Map.GetBestMapForUnit=function() return 1420 end
-local function node(n,x,y) return {name=n, position=CreateVector2D(x,y)} end
-C_TaxiMap={GetTaxiNodesForMap=function(m) if m==1415 then return {node("Undercity, Tirisfal",(16000-240)/35000,(11000-1570)/27000), node("Light's Hope Chapel, Eastern Plaguelands",(16000+5300)/35000,(11000-2300)/27000)} end return {} end}
 NumTaxiNodes=function() return 2 end
 TaxiNodeName=function(i) return ({"Undercity, Tirisfal","Light's Hope Chapel, Eastern Plaguelands"})[i] end
 TaxiNodeGetType=function(i) return i==1 and "CURRENT" or "REACHABLE" end''')

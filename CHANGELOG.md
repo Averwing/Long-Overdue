@@ -6,7 +6,9 @@
 
 ### New
 - The world map shows the way to the book you picked: green dots where you walk, a blue line by boat and a purple line by zeppelin.
-- Directions use your flight paths (orange line) when flying is quicker. Open any flight master once so it can learn them.
+- Directions use flight paths (orange line) when flying is quicker. Open any flight master once so only yours are used.
+- Rides arc across the map.
+- The Steamwheedle Port to Powderfuse Port boat.
 
 ### Fixed
 - The arrow box no longer cuts off the boat or zeppelin line.

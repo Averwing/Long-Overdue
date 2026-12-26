@@ -27,22 +27,6 @@ local function OnMap(mapID, continent, north, west)
 	if found == mapID and pos then return pos:GetXY() end
 end
 
--- The part of a line that lies on the map.
-local function Clip(x1, y1, x2, y2)
-	local dx, dy, from, to = x2 - x1, y2 - y1, 0, 1
-	for _, edge in ipairs({ { -dx, x1 }, { dx, 1 - x1 }, { -dy, y1 }, { dy, 1 - y1 } }) do
-		local p, q = edge[1], edge[2]
-		if p == 0 then
-			if q < 0 then return end
-		elseif p < 0 then
-			from = math.max(from, q / p)
-		else
-			to = math.min(to, q / p)
-		end
-	end
-	if from < to then return x1 + from * dx, y1 + from * dy, x1 + to * dx, y1 + to * dy end
-end
-
 -- The points along the way: { continent, north, west }, with .ride set where you board.
 function ns.PathPoints()
 	local target = Target()
@@ -71,13 +55,21 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 			local x1, y1 = OnMap(mapID, a[1], a[2], a[3])
 			local x2, y2 = OnMap(mapID, b[1], b[2], b[3])
 			if x1 and x2 then
-				local cx1, cy1, cx2, cy2 = Clip(x1, y1, x2, y2)
-				if cx1 then
-					local px, py = cx1 * width, cy1 * height
-					local dx, dy = cx2 * width - px, cy2 * height - py
-					local style = STYLE[a.ride and a.ride.kind or "walk"]
-					local steps = math.min(500, math.max(1, math.floor(math.sqrt(dx * dx + dy * dy) * scale / style.gap)))
-					for step = 0, steps do
+				local px, py = x1 * width, y1 * height
+				local dx, dy = x2 * width - px, y2 * height - py
+				local long = math.sqrt(dx * dx + dy * dy)
+				local style = STYLE[a.ride and a.ride.kind or "walk"]
+				-- A ride arcs over the map, always bulging upwards; walking goes straight.
+				local bx, by = 0, 0
+				if a.ride and long > 0 then
+					local side = dx >= 0 and 1 or -1
+					bx, by = side * dy / long * long * 0.22, -side * dx / long * long * 0.22
+				end
+				local steps = math.min(500, math.max(1, math.floor(long * 1.1 * scale / style.gap)))
+				for step = 0, steps do
+					local t = step / steps
+					local x, y = px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
+					if x >= 0 and x <= width and y >= 0 and y <= height then
 						used = used + 1
 						local dot, rim = dots[used], rims[used]
 						if not dot then
@@ -89,11 +81,10 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 							dots[used], rims[used] = dot, rim
 						end
 						dot:SetVertexColor(style.color[1], style.color[2], style.color[3])
-						local x, y = px + dx * step / steps, -(py + dy * step / steps)
 						for part, size in pairs({ [dot] = style.size, [rim] = style.size + 3 }) do
 							part:SetSize(size / scale, size / scale)
 							part:ClearAllPoints()
-							part:SetPoint("CENTER", canvas, "TOPLEFT", x, y)
+							part:SetPoint("CENTER", canvas, "TOPLEFT", x, -y)
 							part:Show()
 						end
 					end

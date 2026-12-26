@@ -9,6 +9,8 @@ local DOCKS = {
 	uc_gg = { map = 1420, x = 61.9, y = 58.9, name = "Undercity" },
 	gg_org = { map = 1434, x = 31.2, y = 30.4, name = "Grom'gol" },
 	gg_uc = { map = 1434, x = 31.5, y = 29.1, name = "Grom'gol" },
+	steamwheedle = { map = 1446, x = 68.6, y = 23.0, name = "Steamwheedle Port" },
+	powderfuse = { map = 2548, x = 80.6, y = 54.6, name = "Powderfuse Port" },
 	ratchet = { map = 1413, x = 63.8, y = 38.8, name = "Ratchet" },
 	booty = { map = 1434, x = 25.7, y = 73.1, name = "Booty Bay" },
 	menethil_t = { map = 1437, x = 4.7, y = 63.8, name = "Menethil Harbor" },
@@ -29,6 +31,7 @@ local LINES = {
 	{ "org_gg", "gg_org", "zeppelin", "Horde" },
 	{ "uc_gg", "gg_uc", "zeppelin", "Horde" },
 	{ "ratchet", "booty", "boat" },
+	{ "steamwheedle", "powderfuse", "boat" },
 	{ "menethil_t", "theramore", "boat", "Alliance" },
 	{ "auber_sw", "stormwind", "boat", "Alliance" },
 	{ "auber_teld", "ruttheran", "boat", "Alliance" },
@@ -41,11 +44,78 @@ local LINES = {
 	{ "auber_loop", "southshore", "boat", "Alliance", true },
 }
 local RIDE = 2000 -- what waiting and riding is worth, in yards of travel
-local FLY, FLY_SPEED = 250, 0.4 -- a flight: the fuss of taking off, then this much of a yard per yard
-local CONTINENT_MAPS = { 1414, 1415 }
+local FLY, FLY_SPEED = 900, 0.4 -- a flight: the fuss of taking off, then this much of a yard per yard
+-- Flight masters: map, x, y, who may use it, name. From foreverwowmap.com.
+local MASTERS = {
+	{ 1425, 11.1, 46.1, "A", "Aerie Peak" },
+	{ 1434, 27.5, 77.7, "A", "Booty Bay" },
+	{ 1434, 26.8, 77, "H", "Booty Bay" },
+	{ 1422, 42.9, 85, "A", "Chillwind Camp" },
+	{ 1431, 77.6, 44.4, "A", "Darkshire" },
+	{ 2548, 60.6, 81.6, "A", "Farholde Keep" },
+	{ 1428, 65.6, 24.2, "H", "Flame Crest" },
+	{ 1434, 32.5, 29.3, "H", "Grom'gol" },
+	{ 1417, 73.1, 32.6, "H", "Hammerfall" },
+	{ 1455, 55.9, 47.9, "A", "Ironforge" },
+	{ 1418, 4.1, 44.9, "H", "Kargath" },
+	{ 1433, 25.3, 59, "A", "Lakeshire" },
+	{ 1423, 71.7, 49.6, "A", "Light's Hope Chapel" },
+	{ 1423, 70.4, 47.6, "H", "Light's Hope Chapel" },
+	{ 1437, 9.5, 59.7, "A", "Menethil Harbor" },
+	{ 1428, 84.4, 68.3, "A", "Morgan's Vigil" },
+	{ 1419, 65.5, 24.4, "A", "Nethergarde Keep" },
+	{ 1417, 45.8, 46.1, "A", "Refuge Pointe" },
+	{ 1425, 81.7, 81.9, "H", "Revantusk Village" },
+	{ 2548, 59.6, 45.1, "H", "Rog'mar" },
+	{ 1436, 56.6, 52.7, "A", "Sentinel Hill" },
+	{ 1424, 49.4, 52.1, "A", "Southshore" },
+	{ 1435, 46.1, 54.7, "H", "Stonard" },
+	{ 1453, 71.6, 72.3, "A", "Stormwind" },
+	{ 1424, 60.2, 18.8, "H", "Tarren Mill" },
+	{ 1421, 45.6, 42.4, "H", "The Sepulcher" },
+	{ 1432, 33.9, 50.8, "A", "Thelsamar" },
+	{ 1427, 37.9, 30.4, "A", "Thorium Point" },
+	{ 1427, 34.8, 30.6, "H", "Thorium Point" },
+	{ 1458, 63.1, 48.3, "H", "Undercity" },
+	{ 1440, 34.5, 48, "A", "Astranaar" },
+	{ 1439, 36.4, 45.6, "A", "Auberdine" },
+	{ 1448, 34.4, 53.9, "H", "Bloodvenom Post" },
+	{ 1445, 35.6, 31.8, "H", "Brackenwall Village" },
+	{ 1444, 75.4, 44.3, "H", "Camp Mojache" },
+	{ 1413, 44.5, 59.1, "H", "Camp Taurajo" },
+	{ 1451, 50.7, 34.6, "A", "Cenarion Hold" },
+	{ 1451, 48.8, 36.7, "H", "Cenarion Hold" },
+	{ 1413, 51.5, 30.4, "H", "Crossroads" },
+	{ 1452, 62.3, 36.6, "A", "Everlook" },
+	{ 1452, 60.5, 36.3, "H", "Everlook" },
+	{ 1444, 30.3, 43.3, "A", "Feathermoon" },
+	{ 1441, 45, 49.1, "H", "Freewind Post" },
+	{ 1446, 51, 29.3, "A", "Gadgetzan" },
+	{ 1446, 51.6, 25.5, "H", "Gadgetzan" },
+	{ 1449, 45.3, 6, "B", "Marshal's Refuge" },
+	{ 1450, 47.9, 67.1, "A", "Moonglade" },
+	{ 1450, 32.2, 66.3, "H", "Moonglade" },
+	{ 1443, 64.7, 10.4, "A", "Nijel's Point" },
+	{ 1454, 45.3, 63.7, "H", "Orgrimmar" },
+	{ 1413, 63.1, 37.1, "B", "Ratchet" },
+	{ 1438, 58.4, 93.9, "A", "Rut'theran Village" },
+	{ 1443, 21.6, 74, "H", "Shadowprey Village" },
+	{ 1440, 73.3, 61.7, "H", "Splintertree Post" },
+	{ 1442, 36.5, 7.2, "A", "Stonetalon Peak" },
+	{ 2482, 68.6, 44.1, "B", "Summit of Eternity" },
+	{ 1442, 45.2, 59.9, "H", "Sun Rock Retreat" },
+	{ 2482, 55.1, 82.5, "B", "Tainted Foothills" },
+	{ 1448, 62.5, 24.2, "A", "Talonbranch Glade" },
+	{ 1447, 11.9, 77.5, "A", "Talrendis Point" },
+	{ 1444, 89.5, 45.9, "A", "Thalanaar" },
+	{ 1445, 67.5, 51.2, "A", "Theramore" },
+	{ 1456, 46.7, 49.9, "H", "Thunder Bluff" },
+	{ 1447, 22, 49.7, "H", "Valormok" },
+	{ 1440, 12.2, 33.8, "H", "Zoram'gar Outpost" },
+}
 
--- Flight paths. The game only says which ones you have while a flight master's map is open, so
--- they are noted then. Positions come from the game's list for each continent.
+-- The game only says which flight paths you have while a flight master's map is open, so they
+-- are noted then. Until the first time, all of your side's are assumed.
 local function Learn()
 	if not ns.char then return end
 	local known = ns.char.taxi or {}
@@ -62,17 +132,20 @@ taxi:SetScript("OnEvent", Learn)
 
 function ns.FlightPoints()
 	local points, known = {}, ns.char and ns.char.taxi
-	if not known or not (C_TaxiMap and C_TaxiMap.GetTaxiNodesForMap) then return points end
-	for _, map in ipairs(CONTINENT_MAPS) do
-		for _, node in ipairs(C_TaxiMap.GetTaxiNodesForMap(map) or {}) do
-			if known[node.name] and node.position then
-				local x, y = node.position:GetXY()
-				points[#points + 1] = { map = map, x = x * 100, y = y * 100, name = node.name:match("^[^,]+") }
-			end
+	local have
+	if known then
+		have = {}
+		for name in pairs(known) do have[name:match("^[^,]+")] = true end
+	end
+	local side = ns.faction == "Horde" and "H" or "A"
+	for _, m in ipairs(MASTERS) do
+		if (m[4] == "B" or m[4] == side) and (not have or have[m[5]]) then
+			points[#points + 1] = { map = m[1], x = m[2], y = m[3], name = m[5] }
 		end
 	end
 	return points
 end
+
 local ISLAND = { [1438] = true, [1457] = true } -- Teldrassil and Darnassus: no way off on foot
 
 local function Land(map, continent) return ISLAND[map] and "teldrassil" or continent end
@@ -123,8 +196,9 @@ local function Plan(loc)
 	local best, legs = Walk(start, goal), nil
 	local cost, path, done = {}, {}, {}
 	local function Board(here, spent, soFar)
+		local flown = soFar[#soFar] and soFar[#soFar].kind == "flight"
 		for _, ride in ipairs(rides) do
-			local walk = Walk(here, places[ride.from])
+			local walk = not (flown and ride.kind == "flight") and Walk(here, places[ride.from])
 			local total = walk and spent + walk + ride.price
 			if total and (not cost[ride.to] or total < cost[ride.to]) then
 				cost[ride.to] = total
@@ -155,7 +229,7 @@ function ns.Journey(loc)
 	if not loc then return end
 	local now = GetTime()
 	local kept = ns.journeys and ns.journeys[loc]
-	if kept and now - kept.at < 1 then return kept.legs end
+	if kept and now - kept.at < 2 then return kept.legs end
 	ns.journeys = ns.journeys or setmetatable({}, { __mode = "k" })
 	local legs = Plan(loc)
 	ns.journeys[loc] = { at = now, legs = legs }

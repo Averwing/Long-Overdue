@@ -180,7 +180,7 @@ function ns.SetWaypoint(loc, title)
 	ns.Print(string.format("Guiding you to %s, %s %s", title, ns.ZoneName(loc.map), ns.Coords(loc)))
 	local legs = ns.Journey and ns.Journey(loc)
 	if legs then ns.Print(ns.Directions(legs)) end
-	if ns.char and not ns.char.taxi then ns.Print("Open any flight master once, and I'll include your flight paths.") end
+	if ns.char and not ns.char.taxi then ns.Print("Flights assume you have every flight path. Open any flight master once and I'll use only yours.") end
 	ns.navigating = loc
 	ns.Fire("UPDATE")
 end

@@ -7,6 +7,9 @@
 ### Changed
 - One route button instead of two: "Guide me" is gone from the book card. "Start route" stays, and you can still right-click a book in the list to be guided to it.
 
+### Fixed
+- "Start route" now opens the map to show the way (not during combat).
+
 ## v1.1.0
 
 **Release name:** Long Overdue v1.1.0

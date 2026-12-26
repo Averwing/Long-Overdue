@@ -128,6 +128,7 @@ print('combat ok')
 g=Game(level=60); ns=g.ns
 g.l.execute('C_Map.OpenWorldMap=function(m) OPENED=m end')
 ns.NavigateTo(g.books[1].locs[1]); assert g.g.OPENED, 'no map'
+l.execute('OPENED=nil'); ns.ShowWay(g.books[1].locs[1]); assert g.g.OPENED, 'no map for a route'
 print('open ok')
 
 # Flights: stops from the flight map curve the line, flying records it, and the minimap draws it.

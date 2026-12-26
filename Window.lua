@@ -772,7 +772,10 @@ local function BuildWindow()
 	close:SetPoint("CENTER", window, "TOPRIGHT", -62, -33)
 
 	window.shelf = BuildShelf()
-	window.route = S.Button(window, "Start route", 120, 30, function() ns.ToggleRoute() end, "brass")
+	window.route = S.Button(window, "Start route", 120, 30, function()
+		ns.ToggleRoute()
+		if ns.char.routeActive and ns.route[1] then ns.ShowWay(ns.route[1]) end
+	end, "brass")
 	window.route:SetPoint("BOTTOMLEFT", 62, 16)
 	window.turnin = S.Button(window, "Find librarian", 130, 30, function()
 		local npc = ns.Librarian()

@@ -326,6 +326,10 @@ end
 -- spot is in it, otherwise the continent, or the world for a spot across the sea.
 function ns.NavigateTo(loc)
 	ns.SetWaypoint(loc)
+	ns.ShowWay(loc)
+end
+
+function ns.ShowWay(loc)
 	local here = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
 	local mine, theirs = ns.PlayerPos(), (ns.WorldPos(loc))
 	local map = loc.map

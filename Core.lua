@@ -312,13 +312,27 @@ function ns.SetWaypoint(loc, title)
 	ns.navigating = loc
 	ns.Fire("UPDATE")
 end
-function ns.ShowOnMap(loc)
+function ns.ShowOnMap(loc, map)
+	map = map or loc.map
 	if InCombatLockdown() then
 		ns.Print("The map can't be opened from here during combat.")
 		return
 	end
-	if C_Map.OpenWorldMap then C_Map.OpenWorldMap(loc.map) else OpenWorldMap(loc.map) end
+	if C_Map.OpenWorldMap then C_Map.OpenWorldMap(map) else OpenWorldMap(map) end
 	ns.Fire("PING", loc)
+end
+
+-- Navigate from a button: start guiding and open the map that shows the way. Your zone when the
+-- spot is in it, otherwise the continent, or the world for a spot across the sea.
+function ns.NavigateTo(loc)
+	ns.SetWaypoint(loc)
+	local here = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	local mine, theirs = ns.PlayerPos(), (ns.WorldPos(loc))
+	local map = loc.map
+	if here ~= loc.map and mine and theirs then
+		map = mine ~= theirs and 947 or mine == 1 and 1414 or mine == 0 and 1415 or loc.map
+	end
+	ns.ShowOnMap(loc, map)
 end
 
 function ns.ToggleMark(book)
@@ -441,7 +455,7 @@ local function PinMenu(pin, loc)
 		else
 			root:CreateButton("Track", function() ns.Track(loc) end)
 		end
-		root:CreateButton("Navigate", function() ns.SetWaypoint(loc) end)
+		root:CreateButton("Navigate", function() ns.NavigateTo(loc) end)
 		root:CreateButton("Details", function() ns.OpenBook(loc.book) end)
 	end)
 end

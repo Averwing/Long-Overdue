@@ -116,3 +116,16 @@ for i in range(1,11): ns.Tread('me',0,900,i*30)
 for i in range(1,31): ns.Tread('me',0,900-i*30,300)
 way=ns.WalkPath(0,0,0,0,300); assert way and any(p[2]>800 for p in way.values()), 'went through the mountain'
 print('long way ok')
+
+# In combat the game hides your speed: nothing is compared or learned.
+g=Game(level=60); ns=g.ns
+g.l.execute('SECRET={} GetUnitSpeed=function() return SECRET end issecretvalue=function(v) return v==SECRET end')
+g.tick(.05,100); assert not g.g.LongOverdueDB.trails or g.g.LongOverdueDB.trails.size==0
+g.l.execute('issecretvalue=nil GetUnitSpeed=nil')
+print('combat ok')
+
+# Navigate opens a map.
+g=Game(level=60); ns=g.ns
+g.l.execute('C_Map.OpenWorldMap=function(m) OPENED=m end')
+ns.NavigateTo(g.books[1].locs[1]); assert g.g.OPENED, 'no map'
+print('open ok')

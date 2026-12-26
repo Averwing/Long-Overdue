@@ -233,7 +233,7 @@ local function BuildCard(page)
 		last = button
 		return button
 	end
-	Button("Guide me", 98, "brass", function() ns.SetWaypoint((ns.NearestLoc(selected))) end)
+	Button("Guide me", 98, "brass", function() ns.NavigateTo((ns.NearestLoc(selected))) end)
 	Button("Map", 66, "green", function() ns.ShowOnMap((ns.NearestLoc(selected))) end)
 	Button("Share", 70, "green", ShareMenu)
 	card.mark = Button("I have it", 103, "green", function() ns.ToggleMark(selected) end)

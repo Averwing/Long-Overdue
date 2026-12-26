@@ -1,5 +1,15 @@
 # Long Overdue - Changelog
 
+## v1.0.8
+
+**Release name:** Long Overdue v1.0.8
+
+### New
+- Navigate and Guide me now open the map to show the way (not during combat).
+
+### Fixed
+- An error that repeated when a mob hit you: the game hides your speed in combat.
+
 ## v1.0.7
 
 **Release name:** Long Overdue v1.0.7

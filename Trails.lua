@@ -343,9 +343,11 @@ function ns.WalkPath(continent, north, west, toNorth, toWest)
 end
 
 local function Walker(unit)
+	-- In combat the game hides some of these from add-ons, and a hidden value can't be compared.
+	local speed = GetUnitSpeed and GetUnitSpeed(unit)
 	if (UnitExists and not UnitExists(unit)) or (UnitOnTaxi and UnitOnTaxi(unit)) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit))
 		-- standing still on a moving boat is not walking
-		or (GetUnitSpeed and GetUnitSpeed(unit) == 0) then
+		or ns.IsSecret(speed) or speed == 0 then
 		last[unit] = nil
 		return
 	end

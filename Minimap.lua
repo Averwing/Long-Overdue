@@ -46,6 +46,7 @@ updater:SetScript("OnUpdate", function(_, elapsed)
 	local continent, pn, pw = ns.PlayerPos()
 	local radius = C_Minimap.GetViewRadius()
 	local facing = GetCVarBool("rotateMinimap") and GetPlayerFacing() or nil
+	if ns.IsSecret(facing) then return end
 	local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
 	for i, entry in ipairs(active) do
 		local pin, loc = pins[i], entry.loc

@@ -11,6 +11,7 @@ local function Place(loc, x, y, canvas, scale)
 	local pin = pins[used]
 	if not pin then
 		pin = ns.CreatePin(layer)
+		pin.level, pin.top = layer:GetFrameLevel() + 1, 9000
 		pins[used] = pin
 	end
 	local size = ns.db.mapSize
@@ -77,7 +78,7 @@ local function Attach()
 	local canvas = WorldMapFrame:GetCanvas()
 	layer = CreateFrame("Frame", nil, canvas)
 	layer:SetAllPoints(canvas)
-	layer:SetFrameLevel(9000) -- above the icons other addons put on the map
+	layer:SetFrameLevel(2150)
 	-- Runs only while the map is open.
 	layer:SetScript("OnUpdate", function()
 		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()

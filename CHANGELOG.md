@@ -5,8 +5,8 @@
 **Release name:** Long Overdue v1.0.5
 
 ### New
-- Books on the map and minimap now glow, and sit above other addons' icons.
 - Click a book on the map to choose Track (the game's on-screen marker) or Navigate (the arrow).
+- The book you are tracking glows on the map and minimap, and sits above other addons' icons.
 
 ## v1.0.4
 

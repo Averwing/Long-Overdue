@@ -272,10 +272,12 @@ function ns.Track(loc)
 	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 	ns.tracked = loc
 	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
+	ns.Fire("UPDATE")
 end
 function ns.StopTracking()
-	if C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
 	ns.tracked = nil
+	if C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
+	ns.Fire("UPDATE")
 end
 -- A book you no longer need stops being tracked.
 ns.On("UPDATE", function()
@@ -345,8 +347,11 @@ end
 function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
 	pin.loc, pin.librarian = loc, nil
+	-- Only the book you are tracking glows and sits above other addons' icons.
+	local tracked = ns.IsTracked(loc)
 	pin.glow:SetSize(size * 1.8, size * 1.8)
-	pin.glow:Show()
+	pin.glow:SetShown(tracked)
+	if pin.level then pin:SetFrameLevel(tracked and pin.top or pin.level) end
 	if pin.alert then pin.alert:Hide() end
 	pin.label:ClearAllPoints()
 	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
@@ -368,6 +373,7 @@ function ns.StyleLibrarianPin(pin, npc)
 	local size = pin:GetWidth()
 	pin.librarian, pin.loc = npc, nil
 	pin.glow:Hide()
+	if pin.level then pin:SetFrameLevel(pin.level) end
 	if not pin.alert then
 		pin.alert = pin:CreateTexture(nil, "OVERLAY")
 		pin.alert:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")

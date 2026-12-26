@@ -5,7 +5,12 @@
 **Release name:** Long Overdue v1.0.6
 
 ### New
-- A little arrow next to Settings drops down two checkmarks: Speech bubbles and Voices. Pick either, both or neither.
+- A little arrow next to Settings drops down two checkmarks: Show book text on screen and Book voices. Pick either, both or neither.
+
+### Changed
+- New button icon: Lumen the reading lamp.
+- The Characters tab is now called My Alts.
+- The "How it works" button is gone. The welcome page still shows the first time you open the add-on.
 
 ## v1.0.5
 

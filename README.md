@@ -30,7 +30,7 @@ Books you have already turned in are picked up automatically. Visit your bank on
 Map pins: click to be guided there, right-click for details, shift-click to mark or unmark.
 
 ## Your other characters
-Log in once with each character. After that, the Characters tab shows what all your other characters have turned in, collected and still miss. Click a mascot to open that book's card. The x removes a character from the list.
+Log in once with each character. After that, the My Alts tab shows what all your other characters have turned in, collected and still miss. Click a mascot to open that book's card. The x removes a character from the list.
 
 ## Talking books
 Get close to a book you need and it calls out to you. Hand it in and it has something to say about that too. Only one speaks at a time, and they wait while an NPC is talking. You can switch off the voices and keep the speech bubble, or switch off both.

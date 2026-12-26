@@ -644,7 +644,7 @@ local function BuildShelf()
 end
 
 -- Window --------------------------------------------------------------------
-local TABS = { { "Books", BuildBooksPage }, { "Rewards", BuildRewardsPage }, { "Group", BuildGroupPage }, { "Characters", BuildCharactersPage } }
+local TABS = { { "Books", BuildBooksPage }, { "Rewards", BuildRewardsPage }, { "Group", BuildGroupPage }, { "My Alts", BuildCharactersPage } }
 
 -- The picture that greets you the first time you open the window ---------------
 local function BuildWelcome()
@@ -768,10 +768,6 @@ local function BuildWindow()
 	local version = S.Text(window, 14, S.CREAM, "card")
 	version:SetPoint("LEFT", window, "TOPLEFT", 64, -31)
 	version:SetText("v" .. ns.version)
-	window.how = S.Button(window, "How it works", 110, 24, function()
-		ShowWelcome(not (window.welcome and window.welcome:IsShown()))
-	end)
-	window.how:SetPoint("LEFT", window, "TOPLEFT", 128, -31)
 	window.ShowWelcome = ShowWelcome
 	local close = S.IconButton(window, "x", 28, function() window:Hide() end)
 	close:SetPoint("CENTER", window, "TOPRIGHT", -62, -33)
@@ -789,9 +785,9 @@ local function BuildWindow()
 	window.talk = S.Button(window, "", 30, 30, function(self)
 		MenuUtil.CreateContextMenu(self, function(_, root)
 			root:CreateTitle("Talking books")
-			root:CreateCheckbox("Speech bubbles", function() return ns.TalkShows("talkBubble") end,
+			root:CreateCheckbox("Show book text on screen", function() return ns.TalkShows("talkBubble") end,
 				function() ns.ToggleTalk("talkBubble") end)
-			root:CreateCheckbox("Voices", function() return ns.TalkShows("talkVoice") end,
+			root:CreateCheckbox("Book voices", function() return ns.TalkShows("talkVoice") end,
 				function() ns.ToggleTalk("talkVoice") end)
 		end)
 	end)
@@ -802,7 +798,7 @@ local function BuildWindow()
 	arrow:SetPoint("CENTER")
 	window.talk:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_TOP")
-		GameTooltip:SetText("Speech bubbles and voices")
+		GameTooltip:SetText("Book text and voices")
 		GameTooltip:Show()
 	end)
 	window.talk:SetScript("OnLeave", function() GameTooltip:Hide() end)

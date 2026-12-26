@@ -320,8 +320,9 @@ function ns.WalkPath(continent, north, west, toNorth, toWest)
 	if key ~= cachedKey then
 		cachedKey, cached = key, false
 		local path, length = Search(land, start, goal)
-		-- A long way round usually means the direct way just hasn't been walked yet.
-		if path and length < Far(start, goal) * 2.5 + 200 then
+		-- A long way round can be the only way past a mountain, so it beats a straight line. Only
+		-- something absurd (by way of half the continent) is put aside.
+		if path and length < Far(start, goal) * 6 + 600 then
 			cached = {}
 			for _, square in ipairs(path) do
 				local n, w = Middle(square)

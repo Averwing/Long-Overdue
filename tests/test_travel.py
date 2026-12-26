@@ -108,3 +108,11 @@ g=Game(level=60); ns=g.ns
 for i in range(0,21): ns.Tread('player',0,i*30,0)
 assert g.g.LongOverdueDB.trails.size > 5
 print('saved ok')
+
+# The only walked way goes a long way round (a mountain in between): still follow it.
+g=Game(level=60); ns=g.ns
+for i in range(0,31): ns.Tread('me',0,i*30,0)
+for i in range(1,11): ns.Tread('me',0,900,i*30)
+for i in range(1,31): ns.Tread('me',0,900-i*30,300)
+way=ns.WalkPath(0,0,0,0,300); assert way and any(p[2]>800 for p in way.values()), 'went through the mountain'
+print('long way ok')

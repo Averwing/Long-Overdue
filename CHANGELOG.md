@@ -16,6 +16,7 @@
 - Works with Shortest Path Forever: if you have it, picking a book lets it guide you there. You can turn this off in Settings.
 - Learns paths as you travel: map paths follow ground you or your group have walked. You can turn this off in Settings.
 - Faded grey dots mean that stretch has not been learned yet. Walk it and it turns green.
+- A long walked way round a mountain is used, not a straight line through it.
 - Paths are not copied from Shortest Path Forever or other navigation add-ons. If one of them guides you and you walk the way, Long Overdue learns it from your own steps (with learning turned on).
 - Walked paths are passed along between players with Long Overdue or Pack Rat: guildmates, your group and players near you. No names are sent and nothing appears in chat. You can turn this off in Settings.
 - The Steamwheedle Port to Powderfuse Port boat.

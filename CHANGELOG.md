@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.1.1
+
+**Release name:** Long Overdue v1.1.1
+
+### Changed
+- One route button instead of two: "Start route" is gone from the bottom of the window. Use "Guide me" on a book, or type /overdue route for a tour of every missing book.
+
 ## v1.1.0
 
 **Release name:** Long Overdue v1.1.0

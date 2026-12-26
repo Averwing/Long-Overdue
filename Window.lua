@@ -773,13 +773,11 @@ local function BuildWindow()
 	close:SetPoint("CENTER", window, "TOPRIGHT", -62, -33)
 
 	window.shelf = BuildShelf()
-	window.route = S.Button(window, "Start route", 120, 30, function() ns.ToggleRoute() end, "brass")
-	window.route:SetPoint("BOTTOMLEFT", 62, 16)
 	window.turnin = S.Button(window, "Find librarian", 130, 30, function()
 		local npc = ns.Librarian()
 		if npc then ns.SetWaypoint(npc) else ns.Print("Choose a faction first.") end
 	end)
-	window.turnin:SetPoint("LEFT", window.route, "RIGHT", 6, 0)
+	window.turnin:SetPoint("BOTTOMLEFT", 62, 16)
 	window.settings = S.Button(window, "Settings", 100, 30, function() ns.OpenSettings() end)
 	window.settings:SetPoint("BOTTOMRIGHT", -62, 16)
 	window.talk = S.Button(window, "", 30, 30, function(self)
@@ -827,7 +825,6 @@ local function Refresh()
 	if not window or not window:IsShown() then return end
 	local turned, held, usable = ns.Counts()
 	window.count:SetText(string.format("%d of %d turned in, %d collected", turned, usable, held))
-	window.route.label:SetText(ns.char.routeActive and "Stop route" or "Start route")
 	window.shelf.Refresh()
 	window.pages[window.tab].Refresh()
 end

@@ -1,6 +1,10 @@
 # Long Overdue - Changelog
 
-## 1.0.3
+## v1.0.3
+
+**Release name:** Long Overdue v1.0.3
+
+### New
 
 - Books talk. Get close to one you need and it calls out, with its own voice and personality.
 - Every book has something to say when you hand it in.
@@ -10,7 +14,7 @@
 - If the right person doesn't offer to take a book, the add-on stops sending you after it.
 - New settings: Talking books, and Book voices. Or type /overdue talk.
 
-Restart the game after updating so it can find the new sound files.
+- Restart the game after updating so it can find the new sound files.
 
 ## v1.0.2
 

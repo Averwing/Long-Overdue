@@ -4,7 +4,7 @@
 
 Download it from [CurseForge](https://www.curseforge.com/wow/addons/long-overdue).
 
-Tracks every library book in World of Warcraft: Forever, and points the way when you're near one you need. All 40 books have their own mascot.
+Tracks every library book in World of Warcraft: Forever, and points the way when you're near one you need. All 40 books have their own mascot, and their own voice.
 
 ## Install
 1. Close the game.
@@ -22,6 +22,7 @@ Books you have already turned in are picked up automatically. Visit your bank on
 | `/overdue nav` | Turn the navigator on or off |
 | `/overdue next` | Guide me to the closest missing book |
 | `/overdue turnin` | Guide me to your librarian |
+| `/overdue talk` | Turn the talking books on or off |
 | `/overdue map` | Show or hide all pins |
 | `/overdue settings` | Open the settings |
 | `/overdue reset` | Clear books marked by hand and skipped stops |
@@ -30,6 +31,12 @@ Map pins: click to be guided there, right-click for details, shift-click to mark
 
 ## Your other characters
 Log in once with each character. After that, the Characters tab shows what all your other characters have turned in, collected and still miss. Click a mascot to open that book's card. The x removes a character from the list.
+
+## Talking books
+Get close to a book you need and it calls out to you. Hand it in and it has something to say about that too. Only one speaks at a time, and they wait while an NPC is talking. You can switch off the voices and keep the speech bubble, or switch off both.
+
+## At the librarian
+A sign says who to click for each book you're carrying, and the hand-in marker on the map has a "!" over it. Some books go to the mage trainer, not the librarian. If the right person doesn't offer to take a book, the add-on stops sending you after it. `/overdue reset` undoes that.
 
 ## On the book itself
 Point at a library book in your bags or bank to see whether it's collected or turned in, and who to hand it in to. You can turn this off in the settings.

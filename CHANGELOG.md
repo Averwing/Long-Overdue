@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.1.0
+
+**Release name:** Long Overdue v1.1.0
+
+### Fixed
+- Every book in the list now shows its zone, not only the first one in each zone.
+
 ## v1.0.9
 
 **Release name:** Long Overdue v1.0.9

@@ -64,8 +64,8 @@ function ns.BuildList()
 			if not closed then
 				table.sort(continent.zones, function(a, b) return a.name < b.name end)
 				for _, zone in ipairs(continent.zones) do
-					for i, book in ipairs(zone.books) do
-						rows[#rows + 1] = { kind = "book", book = book, zone = i == 1 and zone.name or nil }
+					for _, book in ipairs(zone.books) do
+						rows[#rows + 1] = { kind = "book", book = book, zone = zone.name }
 					end
 				end
 			end
@@ -124,9 +124,9 @@ local function BuildRow(row)
 	glow:SetColorTexture(1, 0.85, 0.45, 0.14)
 	row.icon = S.Put(row, "i_missing", 18)
 	row.icon:SetPoint("LEFT", 5, 0)
-	row.zone = S.Text(row, 13, S.DIM, "head", "RIGHT")
+	row.zone = S.Text(row, 12, S.DIM, "head", "RIGHT")
 	row.zone:SetPoint("RIGHT", -6, 0)
-	row.zone:SetWidth(122)
+	row.zone:SetWidth(138) -- room for "Eastern Plaguelands"
 	row.zone:SetWordWrap(false)
 	row.name = S.Text(row, 14, S.CREAM)
 	row.name:SetPoint("LEFT", 29, 0)

@@ -8,6 +8,7 @@
 - The world map shows the way to the book you picked: green dots where you walk, a blue line by boat and a purple line by zeppelin.
 - Directions use flight paths (orange line) when flying is quicker. Open any flight master once so only yours are used.
 - Rides arc across the map as smooth lines.
+- Put a pin on the map and the arrow and path lead you there, using the game's own waypoint. This is left alone if Pack Rat or another navigation add-on is installed.
 - The arrow is smaller, with an X on its name bar to cancel navigation.
 - Books and paths on the map stay steady while you zoom.
 - Plays nicely with Pack Rat: paths it has learned are used too, and the arrows no longer sit on top of each other.

@@ -21,7 +21,7 @@ local DB_DEFAULTS = {
 	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
 	minimapButton = true, minimapAngle = 215, professionsButton = true,
 	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
-	learn = true, sharePaths = true, talk = true, talkBubble = true, talkVoice = true,
+	learn = true, sharePaths = true, followPins = true, talk = true, talkBubble = true, talkVoice = true,
 	characters = {},
 }
 local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {} }
@@ -172,16 +172,86 @@ function ns.PackRatGuiding()
 	return panel and panel.IsShown and panel:IsShown() and true or false
 end
 
+-- Other add-ons that guide you somewhere. With one of these, map pins are left to them.
+local GUIDES = { "PackRat", "ShortestPathForever", "OpenXP_Nav", "TomTom", "ZygorGuidesViewer", "ZygorGuidesViewerClassic",
+	"RXPGuides", "WaypointUI", "MapPinEnhanced", "AzerothPilotReloaded" }
+function ns.OtherGuide()
+	local loaded = C_AddOns and C_AddOns.IsAddOnLoaded or IsAddOnLoaded
+	for _, name in ipairs(GUIDES) do
+		if loaded and loaded(name) then return name end
+	end
+end
+-- Whether the arrow follows the pin you put on the map.
+function ns.PinNav() return ns.db.followPins and not ns.OtherGuide() end
+
+-- The game has one map pin for everyone. ns.pinSet is true while the one there is ours.
+function ns.SetGamePin(loc)
+	if not (C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(loc.map)) then return false end
+	-- leave another add-on's pin where it is
+	if ns.OtherGuide() and not ns.pinSet and C_Map.HasUserWaypoint and C_Map.HasUserWaypoint() then return false end
+	ns.settingPin = true
+	pcall(function()
+		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
+		C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+	end)
+	ns.settingPin, ns.pinSet = nil, true
+	return true
+end
+function ns.ClearGamePin()
+	if not (ns.pinSet and C_Map.ClearUserWaypoint) then return end
+	ns.settingPin = true
+	pcall(C_Map.ClearUserWaypoint)
+	ns.settingPin, ns.pinSet = nil, nil
+end
+
+-- True when the call came from some other add-on's code, not from you clicking the map.
+local function FromAddOn(stack)
+	for name in tostring(stack or ""):gmatch("AddOns[/\\]([^/\\]+)") do
+		if name ~= "LongOverdue" and not name:find("^Blizzard_") then return true end
+	end
+	return false
+end
+
+local function DropPin()
+	if ns.navigating and ns.navigating.pin then ns.Guide(nil) end
+end
+
+local function PinPlaced(point)
+	if ns.settingPin then return end
+	ns.pinSet = nil
+	if FromAddOn(debugstack and debugstack()) or not ns.PinNav() then return DropPin() end
+	local at = point and point.position
+	if not at or not point.uiMapID then return end
+	local x, y = at:GetXY()
+	local loc = { map = point.uiMapID, x = x * 100, y = y * 100, name = "Your map pin", pin = true }
+	if not ns.WorldPos(loc) then return end
+	ns.navigating = loc
+	ns.Guide(loc)
+	local legs = ns.Journey and ns.Journey(loc)
+	if legs then ns.Print(ns.Directions(legs)) end
+	ns.Fire("UPDATE")
+end
+
+ns.On("LOGIN", function()
+	if not (hooksecurefunc and C_Map.SetUserWaypoint) then return end
+	hooksecurefunc(C_Map, "SetUserWaypoint", PinPlaced)
+	if C_Map.ClearUserWaypoint then
+		hooksecurefunc(C_Map, "ClearUserWaypoint", function()
+			if ns.settingPin then return end
+			ns.pinSet = nil
+			DropPin()
+		end)
+	end
+end)
+
 -- Navigation ----------------------------------------------------------------
 -- Points the navigator at a place. Also uses TomTom or the game's own pin when that is switched on.
 function ns.SetWaypoint(loc, title)
 	title = title or (loc.book and ns.BookName(loc.book)) or loc.name
 	if ns.db.useTomTom and TomTom and TomTom.AddWaypoint then
 		TomTom:AddWaypoint(loc.map, loc.x / 100, loc.y / 100, { title = title, from = "Long Overdue", persistent = false })
-	elseif (ns.db.gamePin or not ns.db.navigator) and C_Map.CanSetUserWaypointOnMap(loc.map) then
-		C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
-		ns.pinSet = true
-		C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+	elseif ns.PinNav() or ns.db.gamePin or not ns.db.navigator then
+		ns.SetGamePin(loc)
 	end
 	if ns.db.navigator then ns.Guide(loc) end
 	ns.Print(string.format("Guiding you to %s, %s %s", title, ns.ZoneName(loc.map), ns.Coords(loc)))
@@ -285,9 +355,10 @@ function ns.Track(loc)
 		ns.Print("The game can't track a spot on that map. Use Navigate instead.")
 		return
 	end
-	C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
-	ns.pinSet = true
-	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+	if not ns.SetGamePin(loc) then
+		ns.Print("Another add-on is using the game's map pin, so I'll point the way instead.")
+		return ns.SetWaypoint(loc)
+	end
 	ns.tracked = loc
 	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
 	SayDirections(loc)
@@ -295,10 +366,7 @@ function ns.Track(loc)
 end
 function ns.StopTracking()
 	ns.tracked = nil
-	if ns.pinSet and C_Map.ClearUserWaypoint then
-		ns.pinSet = nil
-		C_Map.ClearUserWaypoint()
-	end
+	ns.ClearGamePin()
 	ns.Fire("UPDATE")
 end
 -- A book you no longer need stops being tracked.

@@ -56,7 +56,7 @@ local function Dismiss()
 	else
 		if mode == "route" then ns.ToggleRoute(false) end
 		guide, ns.navigating = nil, nil
-		if ns.tracked then ns.StopTracking() end
+		if ns.tracked then ns.StopTracking() else ns.ClearGamePin() end
 		-- Wave off every book in reach, so the next one over doesn't pop straight up.
 		for _, book in ipairs(ns.books) do
 			for _, loc in ipairs(book.locs) do
@@ -231,7 +231,7 @@ local function Paint()
 	nav.info:SetText(string.format("%d yards  -  %s", dist, ns.ZoneName(target.map)))
 	if dist <= ARRIVED then
 		ShowMascot(book, true)
-		nav.line:SetText(book and book.hint or "Hand in the books you are carrying here.")
+		nav.line:SetText(book and book.hint or target.pin and "You're at your pin." or "Hand in the books you are carrying here.")
 		return
 	end
 	local facing = GetPlayerFacing()

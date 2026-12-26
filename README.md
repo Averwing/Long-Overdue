@@ -46,3 +46,7 @@ It appears by itself within 300 yards of a book you need. The arrow is green whe
 
 ## Credits
 All code and artwork is original. Fonts: Almendra (SIL Open Font License) and Special Elite (Apache License 2.0). Book IDs and coordinates were checked against the public QuestieDB data and several WoW Forever guides.
+
+## Voices
+
+The book voices are computer-made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).

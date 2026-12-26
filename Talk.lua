@@ -1,0 +1,167 @@
+-- Talk.lua: the books speak. One voice at a time, and never over anybody else.
+local ADDON, ns = ...
+
+local NEAR, FAR = 30, 60 -- yards: a book speaks up at NEAR, and again only after you've been beyond FAR
+local GAP = 1            -- seconds of quiet between two books
+local PATH = "Interface\\AddOns\\" .. ADDON .. "\\Sounds\\"
+
+local queue = {}
+local said, turn = {}, {}
+local quietUntil, endsAt, playing = 0, 0, nil
+local bubble
+
+local function Quiet(seconds)
+	quietUntil = math.max(quietUntil, GetTime() + seconds)
+end
+
+local function Stop()
+	if playing and playing.handle then StopSound(playing.handle) end
+	playing, endsAt = nil, 0
+	if bubble then bubble:Hide() end
+end
+
+local function Build()
+	local S = ns.S
+	bubble = S.Nine(CreateFrame("Button", "LongOverdueBubble", UIParent), "paper")
+	bubble:SetSize(380, 90)
+	bubble:SetFrameStrata("HIGH")
+	bubble:SetClampedToScreen(true)
+	bubble:SetMovable(true)
+	bubble:RegisterForClicks("RightButtonUp")
+	bubble:RegisterForDrag("LeftButton")
+	local pos = ns.db.talkPos or { "BOTTOM", "BOTTOM", 0, 230 }
+	bubble:SetPoint(pos[1], UIParent, pos[2], pos[3], pos[4])
+	bubble:SetScript("OnDragStart", bubble.StartMoving)
+	bubble:SetScript("OnDragStop", function(self)
+		self:StopMovingOrSizing()
+		local point, _, relative, x, y = self:GetPoint()
+		ns.db.talkPos = { point, relative, x, y }
+	end)
+	bubble:SetScript("OnClick", Stop)
+	bubble.mascot = bubble:CreateTexture(nil, "OVERLAY")
+	bubble.mascot:SetSize(70, 70)
+	bubble.mascot:SetPoint("LEFT", 8, 0)
+	bubble.name = S.Text(bubble, 14, S.RED, "head")
+	bubble.name:SetPoint("TOPLEFT", 86, -10)
+	bubble.name:SetPoint("RIGHT", -12, 0)
+	bubble.name:SetWordWrap(false)
+	bubble.words = S.Text(bubble, 13, S.INK, "card")
+	bubble.words:SetPoint("TOPLEFT", 86, -30)
+	bubble.words:SetWidth(280)
+	bubble:Hide()
+end
+
+local function Play(item)
+	if not bubble then Build() end
+	local mascot, _, index = ns.Mascot(item.book)
+	ns.S.Mascot(bubble.mascot, index)
+	bubble.name:SetText(mascot .. "  -  " .. ns.BookName(item.book))
+	bubble.words:SetText(item.words)
+	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
+	bubble:Show()
+	if ns.db.talkVoice then
+		local played, handle = PlaySoundFile(PATH .. item.book.id .. "_" .. item.tag .. ".ogg", "Dialog")
+		if played then item.handle = handle end
+	end
+	playing, endsAt = item, GetTime() + item.length + 0.4
+end
+
+-- kind: "near" or "done"
+function ns.Say(book, kind)
+	local voice = ns.voices[book.id]
+	if not ns.db or not ns.db.talk or not voice then return end
+	local line, tag = voice.done, "done"
+	if kind == "near" then
+		turn[book.id] = (turn[book.id] or 0) % #voice.near + 1
+		line, tag = voice.near[turn[book.id]], tostring(turn[book.id])
+	end
+	queue[#queue + 1] = { book = book, kind = kind, tag = tag, words = line[1], length = line[2] }
+end
+
+-- A book that has wandered out of reach, or been picked up, has nothing left to call out about.
+local function StillWanted(item)
+	if item.kind ~= "near" then return true end
+	if not ns.IsNeeded(item.book) then return false end
+	local _, dist = ns.NearestLoc(item.book)
+	return dist ~= nil and dist <= FAR
+end
+
+local function Look()
+	for _, book in ipairs(ns.books) do
+		local closest
+		for _, loc in ipairs(book.locs) do
+			local dist = ns.Distance(loc)
+			if dist and (not closest or dist < closest) then closest = dist end
+		end
+		if not closest or closest > FAR then
+			said[book.id] = nil
+		elseif closest <= NEAR and not said[book.id] and ns.IsNeeded(book) and not InCombatLockdown() then
+			said[book.id] = true
+			ns.Say(book, "near")
+		end
+	end
+end
+
+local function Advance()
+	local now = GetTime()
+	if playing then
+		if now < endsAt then return end
+		playing = nil
+		bubble:Hide()
+		Quiet(GAP)
+	end
+	if now < quietUntil then return end
+	while queue[1] do
+		local item = table.remove(queue, 1)
+		if StillWanted(item) then
+			Play(item)
+			return
+		end
+	end
+end
+
+local ticker, wait = CreateFrame("Frame"), 0
+ticker:SetScript("OnUpdate", function(_, elapsed)
+	wait = wait - elapsed
+	if wait > 0 or not ns.char then return end
+	wait = 0.25
+	if ns.db.talk then Look() end
+	Advance()
+end)
+ns.TalkTicker = ticker
+
+-- Other voices: people speaking in the world, talking heads and the greeting you get from an NPC.
+local function Spoken(text)
+	local length = 0
+	if not ns.IsSecret(text) and type(text) == "string" then length = #text / 14 end
+	Quiet(math.max(4, math.min(length, 12)))
+end
+local heard = {
+	CHAT_MSG_MONSTER_SAY = Spoken, CHAT_MSG_MONSTER_YELL = Spoken, CHAT_MSG_MONSTER_PARTY = Spoken,
+	TALKINGHEAD_REQUESTED = function() Quiet(10) end,
+}
+for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
+	"MERCHANT_SHOW", "TRAINER_SHOW", "QUEST_TURNED_IN" }) do
+	heard[event] = function() Quiet(3) end
+end
+local ears = CreateFrame("Frame")
+for event in pairs(heard) do pcall(ears.RegisterEvent, ears, event) end
+ears:SetScript("OnEvent", function(_, event, text)
+	-- A speaker who starts mid-line comes first: the book stops and keeps quiet.
+	if event:find("^CHAT_MSG") or event == "TALKINGHEAD_REQUESTED" then
+		if playing then
+			table.insert(queue, 1, playing)
+			Stop()
+		end
+	end
+	heard[event](text)
+end)
+ns.TalkEars = ears
+
+ns.On("HANDED", function(book) ns.Say(book, "done") end)
+ns.On("SETTINGS", function()
+	if not ns.db.talk then
+		wipe(queue)
+		Stop()
+	end
+end)

@@ -21,9 +21,10 @@ local DB_DEFAULTS = {
 	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
 	minimapButton = true, minimapAngle = 215, professionsButton = true,
 	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
+	talk = true, talkVoice = true,
 	characters = {},
 }
-local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {} }
+local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {} }
 
 local function ApplyDefaults(target, defaults)
 	for key, value in pairs(defaults) do
@@ -85,8 +86,21 @@ ns.STATE_TEXT = {
 function ns.IsUsable(book, faction)
 	return book.status ~= "unavailable" and (not book.faction or book.faction == (faction or ns.faction))
 end
+-- Who takes this book, for this character.
+function ns.TakenBy(book)
+	local list = ns.librarians[ns.faction]
+	return list and list[book.senior and 2 or 1]
+end
+-- The right librarian didn't offer to take it (see Desk.lua).
+function ns.IsRefused(book)
+	return ns.char.refused[book.quest] and true or false
+end
+-- In your bags and worth taking to a librarian.
+function ns.ToHandIn(book)
+	return ns.State(book) == "bag" and not ns.IsRefused(book)
+end
 function ns.IsNeeded(book)
-	return ns.IsUsable(book) and ns.State(book) == "missing"
+	return ns.IsUsable(book) and ns.State(book) == "missing" and not ns.IsRefused(book)
 end
 function ns.Counts()
 	local turned, held, usable = 0, 0, 0
@@ -107,7 +121,7 @@ function ns.Librarian()
 	if not list then return end
 	local senior
 	for _, book in ipairs(ns.books) do
-		if ns.bags[book.id] and not ns.turned[book.quest] then
+		if ns.ToHandIn(book) then
 			if not book.senior then return list[1] end
 			senior = true
 		end
@@ -116,7 +130,7 @@ function ns.Librarian()
 end
 function ns.IsCarrying()
 	for _, book in ipairs(ns.books) do
-		if ns.State(book) == "bag" then return true end
+		if ns.ToHandIn(book) then return true end
 	end
 	return false
 end
@@ -198,6 +212,9 @@ function ns.FillTooltip(tooltip, book, loc, help)
 	if loc.alt then tooltip:AddLine("Possible spawn point, not confirmed.", 1, 0.6, 0.2, true) end
 	tooltip:AddLine(ns.STATE_TEXT[ns.State(book)])
 	if book.faction then tooltip:AddLine(book.faction .. " hand-in only", 1, 0.5, 0.5) end
+	if ns.IsRefused(book) then
+		tooltip:AddLine((ns.TakenBy(book).name) .. " didn't offer to take this one.", 1, 0.6, 0.2, true)
+	end
 	local needs = ns.GroupNeeds(book)
 	if #needs > 0 then
 		tooltip:AddLine("Needed by: " .. table.concat(needs, ", "), 0.5, 0.8, 1, true)
@@ -227,9 +244,14 @@ local function ItemTooltip(tooltip, data)
 			if book.faction then tooltip:AddLine("Only the " .. book.faction .. " can hand this in.", 1, 0.5, 0.5) end
 		elseif book.status then
 			tooltip:AddLine("No librarian is confirmed to take this one.", 1, 0.6, 0.2)
+		elseif ns.IsRefused(book) then
+			tooltip:AddLine(ns.TakenBy(book).name .. " didn't offer to take this one.", 1, 0.6, 0.2)
 		elseif list then
-			local npc = list[book.senior and 2 or 1]
+			local npc = ns.TakenBy(book)
 			tooltip:AddLine("Hand in to " .. npc.name .. ", " .. ns.ZoneName(npc.map), 1, 1, 1)
+			if book.senior then
+				tooltip:AddLine("The mage trainer, not " .. list[1].name .. " the librarian.", 1, 0.6, 0.2)
+			end
 		end
 	end
 	local alts = ns.CharacterNeeds(book)
@@ -266,6 +288,11 @@ function ns.CreatePin(parent)
 			GameTooltip:SetText(self.librarian.name, 1, 0.82, 0)
 			GameTooltip:AddLine(self.librarian.place, 1, 1, 1)
 			GameTooltip:AddLine("Hand in the books you are carrying here.", 0.4, 0.9, 0.4, true)
+			for _, book in ipairs(ns.books) do
+				if ns.ToHandIn(book) and ns.IsUsable(book) then
+					GameTooltip:AddDoubleLine(ns.BookName(book), ns.TakenBy(book).name, 1, 1, 1, 1, 0.82, 0)
+				end
+			end
 			GameTooltip:Show()
 		else
 			ns.FillTooltip(GameTooltip, self.loc.book, self.loc, ns.PIN_HELP)
@@ -280,6 +307,7 @@ end
 function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
 	pin.loc, pin.librarian = loc, nil
+	if pin.alert then pin.alert:Hide() end
 	pin.icon:ClearAllPoints()
 	pin.icon:SetPoint("CENTER")
 	if ns.db.mascotPins then
@@ -297,6 +325,14 @@ end
 function ns.StyleLibrarianPin(pin, npc)
 	local size = pin:GetWidth()
 	pin.librarian, pin.loc = npc, nil
+	if not pin.alert then
+		pin.alert = pin:CreateTexture(nil, "OVERLAY")
+		pin.alert:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+	end
+	pin.alert:SetSize(size * 0.8, size * 0.8)
+	pin.alert:ClearAllPoints()
+	pin.alert:SetPoint("BOTTOM", pin, "TOP", 0, -size * 0.15)
+	pin.alert:Show()
 	pin:SetAlpha(1)
 	pin.icon:ClearAllPoints()
 	pin.icon:SetPoint("CENTER")
@@ -304,7 +340,15 @@ function ns.StyleLibrarianPin(pin, npc)
 	pin.icon:SetDesaturated(false)
 	ns.S.Mascot(pin.icon, ns.LUMEN)
 	ns.S.Art(pin.border, "pin")
-	pin.label:SetText("")
+	local names, seen = {}, {}
+	for _, book in ipairs(ns.books) do
+		local taker = ns.ToHandIn(book) and ns.IsUsable(book) and ns.TakenBy(book)
+		if taker and not seen[taker.name] then
+			seen[taker.name] = true
+			names[#names + 1] = taker.name:match("^%S+")
+		end
+	end
+	pin.label:SetText(table.concat(names, " + "))
 end
 -- Returns show, helping
 function ns.PinState(book)
@@ -390,6 +434,8 @@ function handlers.QUEST_TURNED_IN(questID)
 		ns.turned[questID] = true
 		ns.char.handed[book.id] = GetServerTime()
 		ns.char.bank[book.id] = nil
+		ns.char.refused[questID] = nil
+		ns.Fire("HANDED", book)
 		ns.Print(string.format("Turned in %s. Library total: %d.", ns.BookName(book), (ns.Counts())))
 		ns.Fire("UPDATE")
 	end
@@ -417,6 +463,7 @@ local HELP = {
 	"/overdue next  guides you to the closest missing book",
 	"/overdue turnin  guides you to your librarian",
 	"/overdue nav  turns the navigator on or off",
+	"/overdue talk  turns the talking books on or off",
 	"/overdue map  shows or hides all book pins",
 	"/overdue settings  opens the settings",
 	"/overdue reset  clears books you marked by hand and skipped route stops",
@@ -449,12 +496,18 @@ function commands.nav()
 	ns.Fire("SETTINGS")
 	ns.Fire("UPDATE")
 end
+function commands.talk()
+	ns.db.talk = not ns.db.talk
+	ns.Print(ns.db.talk and "Talking books on." or "Talking books off.")
+	ns.Fire("SETTINGS")
+end
 function commands.settings() ns.OpenSettings() end
 commands.options = commands.settings
 function commands.reset()
 	wipe(ns.char.marked)
 	wipe(ns.char.skipped)
-	ns.Print("Cleared books marked by hand and skipped route stops.")
+	wipe(ns.char.refused)
+	ns.Print("Cleared books marked by hand, skipped route stops and books a librarian didn't take.")
 	ns.Fire("UPDATE")
 end
 function commands.help()

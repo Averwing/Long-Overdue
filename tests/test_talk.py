@@ -1,0 +1,64 @@
+import io, contextlib
+with contextlib.redirect_stdout(io.StringIO()):
+    from test_pickup import *
+
+g = Game(level=60); l = g.l; ns = g.ns
+g.g.PLAYED = l.table_from({})
+l.execute('PlaySoundFile = function(path) PLAYED[#PLAYED+1] = path return true, #PLAYED end  StopSound = function() end')
+played = lambda: [g.g.PLAYED[i] for i in range(1, len(g.g.PLAYED) + 1)]
+assert len(list(ns.voices.keys())) == 40
+for i in range(1, 41):
+    b = ns.books[i]
+    for tag in ('1', '2', 'done'):
+        assert os.path.getsize(f'../Sounds/{b.id}_{tag}.ogg') > 3000
+
+def step(seconds):
+    for _ in range(int(seconds / 0.25)):
+        g.g.NOW += 0.25
+        ns.TalkTicker._s.OnUpdate(ns.TalkTicker, 0.25)
+def hear(event, text=None):
+    ns.TalkEars._s.OnEvent(ns.TalkEars, event, text)
+
+a, b, c = ns.books[1], ns.books[2], ns.books[3]
+ns.Say(a, 'done'); ns.Say(b, 'done'); step(1)
+assert len(played()) == 1, played()                     # one at a time
+step(ns.voices[a.id].done[2] + 2.5)
+assert len(played()) == 2                               # then the next
+step(20)
+hear('CHAT_MSG_MONSTER_SAY', 'Halt! ' * 10); ns.Say(c, 'done'); step(2)
+assert len(played()) == 2                               # waits while someone is talking
+step(6); assert len(played()) == 3
+hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); assert not g.g.LongOverdueBubble._shown
+step(6); assert len(played()) == 4 and played()[3] == played()[2]   # says it again afterwards
+step(20)
+ns.db.talk = False; ns.Say(a, 'done'); step(3); assert len(played()) == 4
+print('talk ok')
+
+# the librarians
+l.execute('''OFFER = {} UnitName = function() return NPC end
+C_GossipInfo = { GetAvailableQuests = function() return OFFER end, GetActiveQuests = function() return {} end }''')
+ns.faction = 'Horde'
+senior = [ns.books[i] for i in range(1, 41) if ns.books[i].name == 'Magma or Lava?'][0]
+g.g.BAGS[senior.id] = True; ns.Scan()
+assert ns.ToHandIn(senior) and ns.Librarian().name == 'Oran Snakewrithe'
+def visit(npc, quests=()):
+    g.g.NPC = npc
+    g.g.OFFER = l.table_from([l.table_from({'questID': q}) for q in quests])
+    ns.Desk._s.OnEvent(ns.Desk, 'GOSSIP_SHOW')
+visit('Owen Thadd'); assert not ns.IsRefused(senior)    # wrong librarian: only a reminder
+visit('Oran Snakewrithe', [senior.quest]); assert not ns.IsRefused(senior)
+visit('Oran Snakewrithe'); assert ns.IsRefused(senior) and not ns.IsNeeded(senior) and not ns.IsCarrying()
+g.g.BAGS[senior.id] = None; ns.Scan()
+assert not ns.IsNeeded(senior)                          # thrown away: still not sent after it
+ns.Desk._s.OnEvent(ns.Desk, 'PLAYER_LEVEL_UP'); assert ns.IsNeeded(senior)
+ns.ToHandIn(senior)
+g.g.BAGS[senior.id] = True; ns.Scan()
+npc = ns.librarians['Horde'][2]
+p = ns.WorldPos(npc)
+g.at((p[0], p[1] - 5, p[2]))
+ns.DeskTicker._s.OnUpdate(ns.DeskTicker, 1)
+sign = g.g.LongOverdueDesk
+assert sign._shown and 'Click Oran Snakewrithe (mage trainer)' in sign.text._text, sign.text._text
+g.g.BAGS[senior.id] = None; ns.Scan(); ns.DeskTicker._s.OnUpdate(ns.DeskTicker, 1)
+assert not sign._shown
+print('desk ok')

@@ -5,6 +5,7 @@ local S = ns.S
 
 local CONTINENTS = { [0] = "the Eastern Kingdoms", [1] = "Kalimdor" }
 local ARRIVED = 12 -- yards
+local SIZE = 0.75 -- the arrow at 100% in the options
 local CHEER, FADE = 2.5, 0.5 -- seconds the "Collected!" card stays, the last part fading out
 local nav
 local guide            -- a place you asked for
@@ -47,17 +48,23 @@ local function Choose()
 end
 ns.NavigatorTarget = Choose
 
+-- Cancels navigation altogether: the arrow, the route and the path on the map.
 local function Dismiss()
 	if cheer then
 		-- Only the "Collected!" card was showing. Leave the next book or route alone.
 		cheer = nil
-	elseif mode == "guide" then
+	else
+		if mode == "route" then ns.ToggleRoute(false) end
 		guide, ns.navigating = nil, nil
+		if ns.tracked then ns.StopTracking() end
+		-- Wave off every book in reach, so the next one over doesn't pop straight up.
+		for _, book in ipairs(ns.books) do
+			for _, loc in ipairs(book.locs) do
+				local dist = ns.Distance(loc)
+				if dist and dist <= ns.db.navRange * 1.15 then snoozed[book.id] = true end
+			end
+		end
 		ns.Fire("UPDATE")
-	elseif mode == "route" then
-		ns.ToggleRoute(false)
-	elseif target then
-		snoozed[target.book.id] = true
 	end
 	nav.think = 0
 	GameTooltip:Hide()
@@ -88,14 +95,21 @@ local function Build()
 	grip:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		if target and target.book then
-			ns.FillTooltip(GameTooltip, target.book, target, "Drag to move. Right-click to dismiss.")
+			ns.FillTooltip(GameTooltip, target.book, target, "Drag to move. Click the X to cancel.")
 		else
 			GameTooltip:SetText("Long Overdue", 1, 0.82, 0)
-			GameTooltip:AddLine("Drag to move. Right-click to dismiss.", 0.4, 0.9, 0.4, true)
+			GameTooltip:AddLine("Drag to move. Click the X to cancel.", 0.4, 0.9, 0.4, true)
 			GameTooltip:Show()
 		end
 	end)
 	grip:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
+	-- A plain red X beside the arrow.
+	nav.close = CreateFrame("Button", nil, nav, "UIPanelCloseButton")
+	nav.close:SetSize(32, 32)
+	nav.close:SetPoint("CENTER", nav, "TOP", 70, -18)
+	nav.close:SetFrameLevel(grip:GetFrameLevel() + 2)
+	nav.close:SetScript("OnClick", Dismiss)
 
 	nav.ring = S.Put(nav, "ring", 124, 99, "BACKGROUND")
 	nav.ring:SetPoint("CENTER", nav, "TOP", 0, -50)
@@ -246,7 +260,7 @@ local function Think()
 	end
 	-- A librarian has done their job once you're standing in front of them.
 	if mode == "guide" and not target.book and (ns.Distance(target) or 99) < 5 then ns.Guide(nil) end
-	nav:SetScale(ns.db.navScale / 100)
+	nav:SetScale(ns.db.navScale / 100 * SIZE)
 	nav:SetShown(show)
 end
 

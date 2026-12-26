@@ -6,6 +6,9 @@
 
 ### New
 - Navigate and Guide me now open the map to show the way (not during combat).
+- The path now shows on the minimap too. You can turn this off in Settings.
+- Flight paths curve through the stops on the way instead of arching. Fly one once and it follows that exact flight.
+- While you're flying, the path shows the rest of the flight and the way on from where you land.
 
 ### Fixed
 - An error that repeated when a mob hit you: the game hides your speed in combat.

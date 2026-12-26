@@ -39,14 +39,20 @@ end
 
 local updater = CreateFrame("Frame")
 local wait = 0
+local route, routeAge = nil, 0 -- the path points, worked out again once a second
 updater:SetScript("OnUpdate", function(_, elapsed)
-	wait = wait - elapsed
-	if wait > 0 or #active == 0 then return end
+	wait, routeAge = wait - elapsed, routeAge - elapsed
+	if wait > 0 or not ns.db then return end
 	wait = 0.05
 	local continent, pn, pw = ns.PlayerPos()
 	local radius = C_Minimap.GetViewRadius()
 	local facing = GetCVarBool("rotateMinimap") and GetPlayerFacing() or nil
 	if ns.IsSecret(facing) then return end
+	if routeAge <= 0 then
+		routeAge = 1
+		route = ns.db.minimapPath and ns.PathPoints() or nil
+	end
+	ns.DrawMiniPath(route, facing)
 	local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
 	for i, entry in ipairs(active) do
 		local pin, loc = pins[i], entry.loc
@@ -66,7 +72,10 @@ updater:SetScript("OnUpdate", function(_, elapsed)
 		pin:SetShown(visible)
 	end
 end)
-ns.On("UPDATE", Refresh)
+ns.On("UPDATE", function()
+	routeAge = 0
+	Refresh()
+end)
 
 -- Minimap button ------------------------------------------------------------
 local button

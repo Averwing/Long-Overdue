@@ -129,3 +129,37 @@ g=Game(level=60); ns=g.ns
 g.l.execute('C_Map.OpenWorldMap=function(m) OPENED=m end')
 ns.NavigateTo(g.books[1].locs[1]); assert g.g.OPENED, 'no map'
 print('open ok')
+
+# Flights: stops from the flight map curve the line, flying records it, and the minimap draws it.
+g=Game(level=60); ns=g.ns; l=g.l; ns.faction='Horde'
+l.execute("""WB[1454]={1,-3680,-5080,2270,1340} WB[1452]={1,-3200,-7100,9500,4700} WB[1447]={1,-3200,-8100,5600,1900} WB[1413]={1,2622,-7510,1612,-5143}
+NumTaxiNodes=function() return 3 end
+TaxiNodeName=function(i) return ({"Orgrimmar, Durotar","Valormok, Azshara","Everlook, Winterspring"})[i] end
+TaxiNodeGetType=function(i) return i==1 and "CURRENT" or "REACHABLE" end
+GetNumRoutes=function(i) return i-1 end
+TaxiGetNodeSlot=function(i,leg,src) return src and leg or leg+1 end
+onTaxi=false UnitOnTaxi=function() return onTaxi end""")
+def master(name):
+    for p in ns.FlightPoints().values():
+        if p.name==name: return ns.WorldPos(p)
+ns.db.hops=l.table_from({'Orgrimmar>Everlook':l.table_from(['Orgrimmar','Valormok','Everlook'])})
+way=ns.FlightTrack('Orgrimmar','Everlook'); assert len(way)==17, len(way)
+assert len(ns.FlightTrack('Everlook','Orgrimmar'))==17
+a=master('Orgrimmar'); b=master('Everlook')
+g.at((a[0],a[1],a[2])); ns.TookFlight(3); l.execute('onTaxi=true'); ns.WatchFlight()
+assert ns.FlyingTo().name=='Everlook'
+for i in range(1,11):
+    g.at((a[0], a[1]+(b[1]-a[1])*i/10 + (300 if i==5 else 0), a[2]+(b[2]-a[2])*i/10)); ns.WatchFlight()
+ahead=ns.FlightAhead(); assert ahead is not None
+l.execute('onTaxi=false'); ns.WatchFlight()
+assert ns.db.flights['Orgrimmar>Everlook'], 'not recorded'
+assert len(ns.FlightTrack('Orgrimmar','Everlook'))==11 or len(ns.FlightTrack('Orgrimmar','Everlook'))==10
+print('flights ok')
+g.at((a[0],a[1],a[2]))
+l.execute("""local function obj() local o={} for _,k in ipairs({"SetColorTexture","SetThickness","SetStartPoint","SetEndPoint","Show","Hide","SetTexture","SetVertexColor","SetSize","ClearAllPoints","SetPoint"}) do o[k]=function() end end return o end
+local make=CreateFrame CreateFrame=function(...) local f=make(...) f.CreateLine=function() return obj() end f.CreateTexture=function() return obj() end f.SetAllPoints=function() end return f end
+Minimap=CreateFrame("Frame") Minimap.GetWidth=function() return 140 end Minimap.GetFrameLevel=function() return 1 end
+C_Minimap={GetViewRadius=function() return 200 end}""")
+pts=l.table_from([l.table_from([a[0],a[1],a[2]]), l.table_from([a[0],a[1]+500,a[2]])])
+used,drawn=ns.DrawMiniPath(pts,None); assert used>3, used
+print('minimap ok')

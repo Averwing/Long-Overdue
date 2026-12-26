@@ -116,6 +116,7 @@ local MASTERS = {
 
 -- The game only says which flight paths you have while a flight master's map is open, so they
 -- are noted then. Until the first time, all of your side's are assumed.
+local LearnHops
 local function Learn()
 	if not ns.char then return end
 	local known = ns.char.taxi or {}
@@ -124,12 +125,9 @@ local function Learn()
 		if name and (kind == "CURRENT" or kind == "REACHABLE") then known[name] = true end
 	end
 	if next(known) then ns.char.taxi = known end
+	LearnHops()
 	ns.journeys = nil
 end
-local taxi = CreateFrame("Frame")
-pcall(taxi.RegisterEvent, taxi, "TAXIMAP_OPENED")
-taxi:SetScript("OnEvent", Learn)
-
 function ns.FlightPoints()
 	local points, known = {}, ns.char and ns.char.taxi
 	local have
@@ -145,6 +143,172 @@ function ns.FlightPoints()
 	end
 	return points
 end
+
+-- Flight routes ---------------------------------------------------------------
+-- Two things are learned. The flight map says which stops a flight passes over, and flying it
+-- records the exact curve. Both are kept by name: "Orgrimmar>Everlook".
+local function Short(name) return name and (name:match("^[^,]+")) end
+
+-- The stops on each flight from the master you're talking to.
+function LearnHops()
+	if not (GetNumRoutes and TaxiGetNodeSlot and NumTaxiNodes) then return end
+	ns.db.hops = ns.db.hops or {}
+	for i = 1, NumTaxiNodes() do
+		if TaxiNodeGetType(i) == "REACHABLE" then
+			local stops = {}
+			for leg = 1, GetNumRoutes(i) do
+				local from, to = TaxiGetNodeSlot(i, leg, true), TaxiGetNodeSlot(i, leg, false)
+				if leg == 1 then stops[1] = Short(TaxiNodeName(from)) end
+				stops[#stops + 1] = Short(TaxiNodeName(to))
+			end
+			if #stops > 1 then ns.db.hops[stops[1] .. ">" .. stops[#stops]] = stops end
+		end
+	end
+end
+
+local function Master(name)
+	local side = ns.faction == "Horde" and "H" or "A"
+	for _, m in ipairs(MASTERS) do
+		if m[5] == name and (m[4] == "B" or m[4] == side) then return { map = m[1], x = m[2], y = m[3], name = name } end
+	end
+end
+
+local taking, air -- the flight just chosen, and the one you're on
+
+function ns.TookFlight(slot)
+	local from
+	for i = 1, NumTaxiNodes() do
+		if TaxiNodeGetType(i) == "CURRENT" then from = Short(TaxiNodeName(i)) end
+	end
+	local to = Short(TaxiNodeName(slot))
+	if from and to then taking = { from = from, to = to, at = GetTime() } end
+end
+
+function ns.Flying()
+	local on = UnitOnTaxi and UnitOnTaxi("player")
+	return not ns.IsSecret(on) and on and true or false
+end
+
+-- The master you're flying to, if you're in the air and picked it since logging in.
+function ns.FlyingTo() return ns.Flying() and air and Master(air.to) or nil end
+
+-- A recorded flight: { continent, north, west, north, west, ... }. Pack Rat's count too.
+local function Recorded(from, to)
+	local key, back = from .. ">" .. to, to .. ">" .. from
+	local theirs = type(PackRatDB) == "table" and type(PackRatDB.flights) == "table" and PackRatDB.flights or {}
+	local mine = ns.db.flights or {}
+	local track, reverse = mine[key] or theirs[key], false
+	if not track then track, reverse = mine[back] or theirs[back], true end
+	if type(track) ~= "table" or #track < 5 then return end
+	local points = {}
+	for i = 2, #track - 1, 2 do
+		local spot = { track[1], track[i], track[i + 1] }
+		if reverse then table.insert(points, 1, spot) else points[#points + 1] = spot end
+	end
+	return points
+end
+
+-- A smooth curve through a handful of spots.
+local function Curve(spots)
+	if #spots < 3 then return spots end
+	local out = {}
+	for i = 1, #spots - 1 do
+		local a, b, c, d = spots[i - 1] or spots[i], spots[i], spots[i + 1], spots[i + 2] or spots[i + 1]
+		for step = 0, 7 do
+			local t = step / 8
+			local function At(k)
+				return 0.5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t
+					+ (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t * t * t)
+			end
+			out[#out + 1] = { b[1], At(2), At(3) }
+		end
+	end
+	out[#out + 1] = spots[#spots]
+	return out
+end
+
+-- The way a flight goes, as { continent, north, west } spots from one master to the other.
+function ns.FlightTrack(from, to)
+	local known = Recorded(from, to)
+	if known then return known end
+	local hops, names = ns.db.hops or {}, nil
+	if hops[from .. ">" .. to] then
+		names = hops[from .. ">" .. to]
+	elseif hops[to .. ">" .. from] then
+		names = {}
+		for i, name in ipairs(hops[to .. ">" .. from]) do table.insert(names, 1, name) end
+	else
+		names = { from, to }
+	end
+	local spots = {}
+	for _, name in ipairs(names) do
+		local master = Master(name)
+		if master then
+			local c, n, w = ns.WorldPos(master)
+			if c then spots[#spots + 1] = { c, n, w } end
+		end
+	end
+	return Curve(spots)
+end
+
+-- What's left of the flight you're on.
+function ns.FlightAhead()
+	if not ns.FlyingTo() then return end
+	local track = ns.FlightTrack(air.from, air.to)
+	local continent, north, west = ns.PlayerPos()
+	if not continent then return end
+	local nearest, best = 1, nil
+	for i, p in ipairs(track) do
+		local d = (p[2] - north) ^ 2 + (p[3] - west) ^ 2
+		if not best or d < best then nearest, best = i, d end
+	end
+	local ahead = {}
+	for i = nearest + 1, #track do ahead[#ahead + 1] = track[i] end
+	return ahead, air.to
+end
+
+-- Watches for take off and landing, and notes where the flight goes on the way.
+function ns.WatchFlight()
+	local continent, north, west = ns.PlayerPos()
+	if ns.Flying() then
+		if not air and taking and GetTime() - taking.at < 30 then
+			air, taking = { from = taking.from, to = taking.to, track = {} }, nil
+			ns.journeys = nil
+		end
+		if air and continent then
+			local t, n = air.track, #air.track
+			if n == 0 then t[1] = continent n = 1 end
+			if t[1] == continent and (n == 1 or (t[n - 1] - north) ^ 2 + (t[n] - west) ^ 2 > 60 * 60) then
+				t[n + 1], t[n + 2] = math.floor(north + 0.5), math.floor(west + 0.5)
+			end
+		end
+	elseif air then
+		-- Only a flight that reached where it was going is kept.
+		local master = Master(air.to)
+		local c, n, w
+		if master then c, n, w = ns.WorldPos(master) end
+		if ns.db.learn and c and c == continent and (n - north) ^ 2 + (w - west) ^ 2 < 250 * 250 and #air.track >= 5 then
+			ns.db.flights = ns.db.flights or {}
+			ns.db.flights[air.from .. ">" .. air.to] = air.track
+		end
+		air, ns.journeys = nil, nil
+	end
+end
+
+local watcher, tick = CreateFrame("Frame"), 0
+watcher:SetScript("OnUpdate", function(_, elapsed)
+	tick = tick - elapsed
+	if tick > 0 or not ns.db then return end
+	tick = 0.5
+	ns.WatchFlight()
+end)
+ns.On("LOGIN", function()
+	if hooksecurefunc and TakeTaxiNode then hooksecurefunc("TakeTaxiNode", ns.TookFlight) end
+end)
+
+local taxi = CreateFrame("Frame")
+pcall(taxi.RegisterEvent, taxi, "TAXIMAP_OPENED")
+taxi:SetScript("OnEvent", Learn)
 
 local ISLAND = { [1438] = true, [1457] = true } -- Teldrassil and Darnassus: no way off on foot
 
@@ -165,6 +329,11 @@ local function Plan(loc)
 	local goal = loc and Place(loc)
 	if not continent or not goal then return end
 	local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	local landing = ns.FlyingTo()
+	if landing then
+		continent, north, west = ns.WorldPos(landing)
+		map = landing.map
+	end
 	local start = { land = Land(map, continent), north = north, west = west }
 
 	local places, rides = {}, {}

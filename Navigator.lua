@@ -196,6 +196,13 @@ local function Paint()
 	local pc, pn, pw = ns.PlayerPos()
 	local c, n, w = ns.WorldPos(target)
 	SetTitle(book and ns.BookName(book) or target.name)
+	local landing = ns.FlyingTo()
+	if landing then
+		ShowMascot(book, true)
+		nav.info:SetText("Flying to " .. landing.name)
+		nav.line:SetText("Sit back. I'll pick up when you land.")
+		return
+	end
 	-- Too far to walk: lead the way to the dock first.
 	local leg = pc and nav.legs and nav.legs[1]
 	if leg then

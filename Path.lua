@@ -40,11 +40,27 @@ function ns.PathPoints()
 	local c, n, w = ns.WorldPos(target)
 	if not continent or not c then return end
 	local points = { { continent, north, west } }
+	-- A flight is many short pieces following its curve; the first says where it goes.
+	local function Fly(spots, name)
+		for i, spot in ipairs(spots) do
+			points[#points + 1] = { spot[1], spot[2], spot[3], flight = i < #spots or nil,
+				label = i == 1 and name and ("Fly to " .. name) or nil }
+		end
+	end
+	local ahead, landing = ns.FlightAhead()
+	if ahead then
+		points[1].flight = true
+		Fly(ahead)
+	end
 	for _, leg in ipairs(ns.Journey(target) or {}) do
-		local ac, an, aw = ns.WorldPos(leg.dock)
-		local bc, bn, bw = ns.WorldPos(leg.to)
-		points[#points + 1] = { ac, an, aw, ride = leg }
-		points[#points + 1] = { bc, bn, bw }
+		if leg.kind == "flight" then
+			Fly(ns.FlightTrack(leg.dock.name, leg.to.name), leg.to.name)
+		else
+			local ac, an, aw = ns.WorldPos(leg.dock)
+			local bc, bn, bw = ns.WorldPos(leg.to)
+			points[#points + 1] = { ac, an, aw, ride = leg }
+			points[#points + 1] = { bc, bn, bw }
+		end
 	end
 	points[#points + 1] = { c, n, w }
 	-- Where you walk, follow ground that has been walked before.
@@ -52,7 +68,7 @@ function ns.PathPoints()
 	for i, a in ipairs(points) do
 		full[#full + 1] = a
 		local b = points[i + 1]
-		if b and not a.ride and a[1] == b[1] then
+		if b and not a.ride and not a.flight and a[1] == b[1] then
 			local known = ns.WalkPath(a[1], a[2], a[3], b[2], b[3])
 			-- Nobody has walked this stretch: the dots can only say which way it is.
 			a.unknown = not known and (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2 > 60 * 60 or nil
@@ -92,6 +108,90 @@ local function Heading(a, b, width, height)
 	return 1, 0
 end
 
+-- The same path on the minimap: dots to walk, lines to ride or fly, cut off at the edge.
+local mini = { dots = {}, lines = {} }
+local EDGE = 0.92 -- of the minimap's radius
+
+-- The part of a piece inside the circle, as fractions of the way along it.
+local function Clip(x1, y1, x2, y2)
+	local dx, dy = x2 - x1, y2 - y1
+	local a, b, c = dx * dx + dy * dy, 2 * (x1 * dx + y1 * dy), x1 * x1 + y1 * y1 - EDGE * EDGE
+	if a == 0 then return end
+	local root = b * b - 4 * a * c
+	if root <= 0 then return end
+	root = math.sqrt(root)
+	local from, to = math.max(0, (-b - root) / (2 * a)), math.min(1, (-b + root) / (2 * a))
+	if from < to then return from, to end
+end
+
+function ns.DrawMiniPath(points, facing)
+	local used, drawn = 0, 0
+	local continent, north, west = ns.PlayerPos()
+	local radius = C_Minimap.GetViewRadius()
+	if points and continent and radius and radius > 0 then
+		if not mini.frame then
+			mini.frame = CreateFrame("Frame", nil, Minimap)
+			mini.frame:SetAllPoints()
+		end
+		mini.frame:SetFrameLevel(Minimap:GetFrameLevel() + 2) -- under the book icons
+		local half = Minimap:GetWidth() / 2
+		local carry = 0
+		-- You've moved since the points were worked out, so the path starts where you are now.
+		local previous = { continent, north, west, flight = points[1] and points[1].flight,
+			ride = points[1] and points[1].ride, unknown = points[1] and points[1].unknown }
+		for i = 2, #points do
+			local a, b = previous, points[i]
+			previous = b
+			if a[1] == continent and b[1] == continent then
+				local x1, y1 = ns.MinimapOffset(a[2], a[3], north, west, radius, facing)
+				local x2, y2 = ns.MinimapOffset(b[2], b[3], north, west, radius, facing)
+				local from, to = Clip(x1, y1, x2, y2)
+				local style = STYLE[a.flight and "flight" or a.ride and a.ride.kind or a.unknown and "unknown" or "walk"]
+				local dx, dy = (x2 - x1) * half, (y2 - y1) * half
+				local long = math.sqrt(dx * dx + dy * dy)
+				if from and (a.flight or a.ride) then
+					drawn = drawn + 1
+					local line = mini.lines[drawn]
+					if not line then
+						line = mini.frame:CreateLine(nil, "ARTWORK")
+						mini.lines[drawn] = line
+					end
+					line:SetColorTexture(style.color[1], style.color[2], style.color[3])
+					line:SetThickness(2.5)
+					line:SetStartPoint("CENTER", Minimap, (x1 + (x2 - x1) * from) * half, (y1 + (y2 - y1) * from) * half)
+					line:SetEndPoint("CENTER", Minimap, (x1 + (x2 - x1) * to) * half, (y1 + (y2 - y1) * to) * half)
+					line:Show()
+					carry = 0
+				elseif long > 0 then
+					local d = carry
+					while d <= long and used < 80 do
+						local t = d / long
+						if from and t >= from and t <= to then
+							used = used + 1
+							local dot = mini.dots[used]
+							if not dot then
+								dot = mini.frame:CreateTexture(nil, "OVERLAY")
+								dot:SetTexture(DOT)
+								mini.dots[used] = dot
+							end
+							dot:SetVertexColor(style.color[1], style.color[2], style.color[3], style.alpha or 1)
+							dot:SetSize(6, 6)
+							dot:ClearAllPoints()
+							dot:SetPoint("CENTER", Minimap, "CENTER", (x1 + (x2 - x1) * t) * half, (y1 + (y2 - y1) * t) * half)
+							dot:Show()
+						end
+						d = d + 9
+					end
+					carry = d - long
+				end
+			end
+		end
+	end
+	for i = used + 1, #mini.dots do mini.dots[i]:Hide() end
+	for i = drawn + 1, #mini.lines do mini.lines[i]:Hide() end
+	return used, drawn
+end
+
 local last -- the points drawn last, so zooming doesn't work the whole way out again
 
 function ns.DrawPath(layer, mapID, scale, canvas, zooming)
@@ -122,7 +222,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				local px, py = x1 * width, y1 * height
 				local dx, dy = x2 * width - px, y2 * height - py
 				local long = math.sqrt(dx * dx + dy * dy)
-				local style = STYLE[a.ride and a.ride.kind or a.unknown and "unknown" or "walk"]
+				local style = STYLE[a.flight and "flight" or a.ride and a.ride.kind or a.unknown and "unknown" or "walk"]
 				-- A ride arcs over the map, always bulging upwards; walking goes straight.
 				local bx, by = 0, 0
 				if a.ride and long > 0 then
@@ -134,11 +234,12 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 					return px + dx * t + bx * 4 * t * (1 - t), py + dy * t + by * 4 * t * (1 - t)
 				end
 				local function Inside(x, y) return x >= 0 and x <= width and y >= 0 and y <= height end
-				if a.ride and layer.CreateLine then
+				if (a.ride or a.flight) and layer.CreateLine then
 					-- Lines are drawn piece by piece: a dark one underneath, the colour on top.
-					for piece = 1, PIECES do
-						local x1a, y1a = At((piece - 1) / PIECES)
-						local x2a, y2a = At(piece / PIECES)
+					local pieces = a.ride and PIECES or 1
+					for piece = 1, pieces do
+						local x1a, y1a = At((piece - 1) / pieces)
+						local x2a, y2a = At(piece / pieces)
 						if Inside(x1a, y1a) and Inside(x2a, y2a) then
 							drawn = drawn + 1
 							local line, rim = lines[drawn], rims[drawn]
@@ -188,7 +289,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				end
 			end
 			-- Name the ride at the dock where you board it.
-			if b.ride and x2 and x2 >= 0 and x2 <= 1 and y2 >= 0 and y2 <= 1 then
+			if (b.ride or b.label) and x2 and x2 >= 0 and x2 <= 1 and y2 >= 0 and y2 <= 1 then
 				labels = labels + 1
 				local mark = marks[labels]
 				if not mark then
@@ -201,10 +302,10 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				mark:SetScale(1 / scale)
 				mark:ClearAllPoints()
 				mark:SetPoint("CENTER", canvas, "TOPLEFT", x2 * width * scale, -y2 * height * scale)
-				local Kind = b.ride.kind == "boat" and "Boat to " or b.ride.kind == "flight" and "Fly to " or "Zeppelin to "
-				local color = STYLE[b.ride.kind].color
+				local kind = b.ride and b.ride.kind or "flight"
+				local color = STYLE[kind].color
 				mark.text:SetTextColor(color[1], color[2], color[3])
-				mark.text:SetText(Kind .. b.ride.to.name)
+				mark.text:SetText(b.label or (kind == "boat" and "Boat to " or "Zeppelin to ") .. b.ride.to.name)
 				mark:Show()
 			end
 		end

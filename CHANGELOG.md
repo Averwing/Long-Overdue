@@ -4,23 +4,13 @@
 
 **Release name:** Long Overdue v1.1.3
 
-### Fixed
-- With the OpenMap add-on, the dots no longer stop at the edge of a zone, and books in neighbouring zones now show on the map.
-- With OpenMap, books are no longer hidden under its map artwork.
-
-## v1.1.2
-
-**Release name:** Long Overdue v1.1.2
+### Changed
+- "Guide me" is gone from the book card. Use "Start route", or right-click a book in the list to be guided to it.
 
 ### Fixed
 - "Start route" now opens the map to show the way (not during combat).
-
-## v1.1.1
-
-**Release name:** Long Overdue v1.1.1
-
-### Changed
-- One route button instead of two: "Guide me" is gone from the book card. "Start route" stays, and you can still right-click a book in the list to be guided to it.
+- With the OpenMap add-on, the dots no longer stop at the edge of a zone, and books in neighbouring zones now show on the map.
+- With OpenMap, books are no longer hidden under its map artwork.
 
 ## v1.1.0
 

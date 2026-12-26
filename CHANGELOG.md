@@ -6,7 +6,7 @@
 
 ### Changed
 
-- The Nar'thalas Almanac mascot is now called Luna. Her old name, Al, looked like "AI" in the game.
+- The Nar'thalas Almanac mascot is now called Nara. Her old name, Al, looked like "AI" in the game.
 
 ## v1.0.3
 

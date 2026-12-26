@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.1.3
+
+**Release name:** Long Overdue v1.1.3
+
+### Fixed
+- The arrow no longer sends you back to a flight path that would save you little.
+- If you walk past a flight master instead of flying, the arrow stops asking you to go back.
+
 ## v1.1.2
 
 **Release name:** Long Overdue v1.1.2

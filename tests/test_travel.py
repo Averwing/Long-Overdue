@@ -82,3 +82,29 @@ size=b.ns.db.trails.size
 for bad in ('T;9;1,1 1,2','T;0;1,1 500,500','hello','T;0;99999,1 99999,2'): b.ns.HearTrail(bad,bad)
 assert b.ns.db.trails.size==size
 print('sharing ok')
+
+# With Shortest Path Forever installed, a picked book is handed to it.
+g=Game(level=60); ns=g.ns; l=g.l; loc=g.books[1].locs[1]
+l.execute("""SPF={calls={}}
+ShortestPathForever={API={version=1,
+ Navigate=function(o,m,x,y) SPF.owner,SPF.x,SPF.stop=o,x,1 return not SPF.refuse end,
+ CurrentStop=function() return SPF.stop end,
+ Cancel=function() SPF.stop=nil SPF.cancelled=true return true end,
+ Ended=function() return SPF.why end}}""")
+ns.SetWaypoint(loc); assert ns.Handed() and ns.PathPoints() is None
+assert g.g.SPF.owner=='LongOverdue' and 0<=g.g.SPF.x<=1
+# cancelled over there: we don't carry on with it
+l.execute('SPF.stop=nil SPF.why="cancelled"'); assert not ns.Handed() and ns.navigating is None
+# refused: we guide it ourselves
+l.execute('SPF.refuse=true SPF.why=nil'); ns.SetWaypoint(loc); l.execute('SPF.stop=nil'); assert not ns.Handed() and ns.navigating is not None
+# starting a route takes our journey back
+l.execute('SPF.refuse=false SPF.cancelled=false'); ns.SetWaypoint(loc); ns.ToggleRoute(True); assert g.g.SPF.cancelled and not ns.Handed()
+# switched off in the settings
+ns.db.useSPF=False; l.execute('SPF.owner=nil'); ns.SetWaypoint(loc); assert g.g.SPF.owner is None
+print('hand-off ok')
+
+# What has been learned is kept in the saved file, which the game writes when you close it.
+g=Game(level=60); ns=g.ns
+for i in range(0,21): ns.Tread('player',0,i*30,0)
+assert g.g.LongOverdueDB.trails.size > 5
+print('saved ok')

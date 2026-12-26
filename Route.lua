@@ -107,6 +107,7 @@ function ns.ToggleRoute(enable)
 	if enable then
 		wipe(ns.char.skipped)
 		ns.PlanRoute()
+		ns.TakeBack()
 		ns.Guide(nil)
 	end
 	ns.Fire("UPDATE")

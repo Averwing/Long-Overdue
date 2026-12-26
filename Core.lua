@@ -21,7 +21,7 @@ local DB_DEFAULTS = {
 	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
 	minimapButton = true, minimapAngle = 215, professionsButton = true,
 	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
-	learn = true, sharePaths = true, followPins = true, talk = true, talkBubble = true, talkVoice = true,
+	learn = true, sharePaths = true, followPins = true, useSPF = true, talk = true, talkBubble = true, talkVoice = true,
 	characters = {},
 }
 local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {} }
@@ -244,6 +244,52 @@ ns.On("LOGIN", function()
 	end
 end)
 
+-- Shortest Path Forever knows the ground itself. When you pick a place and it is installed, it does
+-- the guiding through its public API, and our arrow and map path stay out of the way.
+local OWNER = "LongOverdue"
+local function SPF()
+	local api = ShortestPathForever and ShortestPathForever.API
+	if api and api.version == 1 and api.Navigate and api.CurrentStop and api.Cancel then return api end
+end
+
+-- Stops the journey we asked for. One you planned yourself is left alone.
+function ns.TakeBack()
+	local api = ns.handed and SPF()
+	ns.handed = nil
+	if api then pcall(api.Cancel, OWNER) end
+end
+
+function ns.HandOff(loc, title)
+	local api = ns.db.useSPF and SPF()
+	if api then
+		local ran, started = pcall(api.Navigate, OWNER, loc.map, loc.x / 100, loc.y / 100, title)
+		if ran and started then
+			ns.handed = loc
+			return true
+		end
+	end
+	-- It said no (in combat, or switched off there), so we guide, and our old journey goes.
+	ns.TakeBack()
+	return false
+end
+
+-- True while Shortest Path Forever is on the journey we gave it.
+function ns.Handed()
+	local loc, api = ns.handed, SPF()
+	if not loc or not api then return false end
+	local ran, stop = pcall(api.CurrentStop, OWNER)
+	if ran and stop then return true end
+	ns.handed = nil
+	-- Cancelled or swapped for another trip over there: don't carry on with it here.
+	local ended, why = false, nil
+	if api.Ended then ended, why = pcall(api.Ended, OWNER) end
+	if ended and why and why ~= "arrived" then
+		if ns.tracked == loc then ns.StopTracking() end
+		if ns.navigating == loc then ns.Guide(nil) end
+	end
+	return false
+end
+
 -- Navigation ----------------------------------------------------------------
 -- Points the navigator at a place. Also uses TomTom or the game's own pin when that is switched on.
 function ns.SetWaypoint(loc, title)
@@ -256,8 +302,13 @@ function ns.SetWaypoint(loc, title)
 	if ns.db.navigator then ns.Guide(loc) end
 	ns.Print(string.format("Guiding you to %s, %s %s", title, ns.ZoneName(loc.map), ns.Coords(loc)))
 	local legs = ns.Journey and ns.Journey(loc)
-	if legs then ns.Print(ns.Directions(legs)) end
-	if ns.char and not ns.char.taxi then ns.Print("Flights assume you have every flight path. Open any flight master once and I'll use only yours.") end
+	local handed = not (ns.db.useTomTom and TomTom) and ns.HandOff(loc, title)
+	if handed then
+		ns.Print("Shortest Path Forever will take you there.")
+	elseif legs then
+		ns.Print(ns.Directions(legs))
+	end
+	if not handed and ns.char and not ns.char.taxi then ns.Print("Flights assume you have every flight path. Open any flight master once and I'll use only yours.") end
 	ns.navigating = loc
 	ns.Fire("UPDATE")
 end
@@ -361,10 +412,15 @@ function ns.Track(loc)
 	end
 	ns.tracked = loc
 	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
-	SayDirections(loc)
+	if ns.HandOff(loc, ns.BookName(loc.book)) then
+		ns.Print("Shortest Path Forever will take you there.")
+	else
+		SayDirections(loc)
+	end
 	ns.Fire("UPDATE")
 end
 function ns.StopTracking()
+	if ns.handed == ns.tracked then ns.TakeBack() end
 	ns.tracked = nil
 	ns.ClearGamePin()
 	ns.Fire("UPDATE")
@@ -372,6 +428,7 @@ end
 -- A book you no longer need stops being tracked.
 ns.On("UPDATE", function()
 	if ns.tracked and not ns.PinState(ns.tracked.book) then ns.StopTracking() end
+	if ns.handed and ns.handed.book and not ns.PinState(ns.handed.book) then ns.TakeBack() end
 	local going = ns.navigating
 	if going and going.book and not ns.PinState(going.book) then ns.navigating = nil end
 end)

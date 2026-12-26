@@ -18,6 +18,7 @@ local PIECES = 40 -- straight pieces in one arc
 
 -- What to draw a path to: a place you picked, or else whatever the arrow is pointing at.
 local function Target()
+	if ns.Handed() then return end
 	if ns.navigating then return ns.navigating end
 	if ns.tracked then return ns.tracked end
 	if ns.char and ns.char.routeActive then return ns.route[1] end

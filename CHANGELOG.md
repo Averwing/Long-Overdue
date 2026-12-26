@@ -13,6 +13,7 @@
 - Books and paths on the map stay steady while you zoom.
 - The path stays on top of the map art instead of disappearing under it.
 - Plays nicely with Pack Rat: paths it has learned are used too, and the arrows no longer sit on top of each other.
+- Works with Shortest Path Forever: if you have it, picking a book lets it guide you there. You can turn this off in Settings.
 - Learns paths as you travel: map paths follow ground you or your group have walked. You can turn this off in Settings.
 - Walked paths are passed along between players with Long Overdue or Pack Rat: guildmates, your group and players near you. No names are sent and nothing appears in chat. You can turn this off in Settings.
 - The Steamwheedle Port to Powderfuse Port boat.

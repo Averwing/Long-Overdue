@@ -25,6 +25,7 @@ end
 
 -- Picks what to point at.
 local function Choose()
+	if ns.Handed() then return end
 	if guide and guide.book and ns.State(guide.book) ~= "missing" then guide = nil end
 	if guide then return guide, "guide" end
 	if ns.char.routeActive and ns.route[1] then return ns.route[1], "route" end

@@ -12,7 +12,7 @@
 - Books and paths on the map stay steady while you zoom.
 - Plays nicely with Pack Rat: paths it has learned are used too, and the arrows no longer sit on top of each other.
 - Learns paths as you travel: map paths follow ground you or your group have walked. You can turn this off in Settings.
-- Players with Long Overdue swap walked paths with guildmates (two minutes later) and with players near them, without chat messages. You can turn this off in Settings.
+- Walked paths are passed along between players with Long Overdue or Pack Rat: guildmates, your group and players near you. No names are sent and nothing appears in chat. You can turn this off in Settings.
 - The Steamwheedle Port to Powderfuse Port boat.
 
 ### Fixed

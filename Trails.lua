@@ -41,6 +41,7 @@ local PREFIX = "LOTRAIL"
 local SEND_EVERY, MOST_SQUARES = 20, 24
 local outbox, heardAt = {}, {}
 local waiting, GUILD_DELAY = {}, 120 -- messages still to go to the guild
+local mine = {} -- when you last walked each square
 
 local function Square(key)
 	local x = math.floor(key / 100000 + 0.5)
@@ -97,11 +98,24 @@ function ns.HearTrail(text, sender)
 	end
 end
 
--- Pack Rat, the sister add-on, learns routes too, from guild, group and players close by.
--- Its saved squares are read at login; nothing of Pack Rat's is changed. It files them as
--- square -> one bit for each of the eight squares next to it.
+-- Pack Rat, the sister add-on, learns routes too. Long Overdue reads what it has saved, hears
+-- what Pack Rats say, and passes everything known along in the same words, so routes travel
+-- from player to player. A message is "1;continent;square.steps,square.steps,..." with one
+-- bit in steps for each of the eight squares next to that one.
 local DIRS = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, { 0, -1 }, { 1, -1 } }
+local PACK = "PackRatWay"
 local KEPT_FOR_YOU = 5000 -- room left for your own walking
+local round, roundAt, turn, packHeard = {}, 0, 0, {}
+
+local function Learn(continent, key, mask)
+	local x, y = math.floor(key / 2000) - 1000, key % 2000 - 1000
+	for i, d in ipairs(DIRS) do
+		if math.floor(mask / 2 ^ (i - 1)) % 2 == 1 then
+			if ns.db.trails and ns.db.trails.size >= MOST - KEPT_FOR_YOU then return end
+			Link(continent, x * 100000 + y, (x + d[1]) * 100000 + y + d[2])
+		end
+	end
+end
 
 function ns.BorrowTrails()
 	local theirs = type(PackRatDB) == "table" and PackRatDB.trails
@@ -109,23 +123,77 @@ function ns.BorrowTrails()
 	for continent, land in pairs(theirs) do
 		if (continent == 0 or continent == 1) and type(land) == "table" then
 			for key, mask in pairs(land) do
-				if ns.db.trails and ns.db.trails.size >= MOST - KEPT_FOR_YOU then return end
-				if type(key) == "number" and type(mask) == "number" then
-					local x, y = math.floor(key / 2000) - 1000, key % 2000 - 1000
-					for i, d in ipairs(DIRS) do
-						if math.floor(mask / 2 ^ (i - 1)) % 2 == 1 then
-							Link(continent, x * 100000 + y, (x + d[1]) * 100000 + y + d[2])
-						end
-					end
-				end
+				if type(key) == "number" and type(mask) == "number" then Learn(continent, key, mask) end
 			end
 		end
 	end
 end
 
+function ns.HearPack(text, sender)
+	if not ns.db.learn or not ns.db.sharePaths or #text > 255 then return end
+	local continent, list = text:match("^1;(%d+);([%d%.,]+)$")
+	continent = tonumber(continent)
+	if continent ~= 0 and continent ~= 1 then return end
+	local now = GetTime()
+	if packHeard[sender] and now - packHeard[sender] < 10 then return end
+	packHeard[sender] = now
+	for key, mask in list:gmatch("(%d+)%.(%d+)") do
+		key, mask = tonumber(key), tonumber(mask)
+		if key >= 2000 and key < 3998000 and mask >= 1 and mask <= 255 then Learn(continent, key, mask) end
+	end
+end
+
+-- The next few squares of everything known, going round and round. Ground you walked in the
+-- last two minutes is left out.
+function ns.PassTrails()
+	if roundAt >= #round then
+		round, roundAt = {}, 0
+		for continent, land in pairs(ns.db.trails or {}) do
+			if type(continent) == "number" then
+				for key in pairs(land) do round[#round + 1] = { continent, key } end
+			end
+		end
+	end
+	local continent, parts, now = nil, {}, GetTime()
+	while roundAt < #round and #parts < 18 do
+		local item = round[roundAt + 1]
+		if continent and item[1] ~= continent then break end
+		roundAt = roundAt + 1
+		local links = ns.db.trails[item[1]] and ns.db.trails[item[1]][item[2]]
+		local walked = mine[item[1] .. ":" .. item[2]]
+		if links and not (walked and now - walked < GUILD_DELAY) then
+			local x = math.floor(item[2] / 100000 + 0.5)
+			local y = item[2] - x * 100000
+			local mask = 0
+			for i, d in ipairs(DIRS) do
+				if links[(x + d[1]) * 100000 + y + d[2]] then mask = mask + 2 ^ (i - 1) end
+			end
+			if mask > 0 then
+				continent = item[1]
+				parts[#parts + 1] = string.format("%d.%d", (x + 1000) * 2000 + y + 1000, mask)
+			end
+		end
+	end
+	if #parts > 0 then return "1;" .. continent .. ";" .. table.concat(parts, ",") end
+end
+
+-- One channel each time round. With Pack Rat installed it does this itself.
+local function PassOn()
+	if type(PackRatDB) == "table" then return end
+	local channels = {}
+	if IsInGuild and IsInGuild() then channels[#channels + 1] = "GUILD" end
+	if IsInGroup and IsInGroup() then channels[#channels + 1] = (IsInRaid and IsInRaid()) and "RAID" or "PARTY" end
+	channels[#channels + 1] = "YELL"
+	local text = ns.PassTrails()
+	if not text then return end
+	turn = turn % #channels + 1
+	pcall(C_ChatInfo.SendAddonMessage, PACK, text, channels[turn])
+end
+
 local function Share()
 	if not ns.db.sharePaths or (IsInInstance and IsInInstance()) or InCombatLockdown()
 		or (C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()) then return end
+	PassOn()
 	local text, now = ns.PackTrail(), GetTime()
 	if text then
 		pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, "YELL")
@@ -142,13 +210,18 @@ end
 ns.On("LOGIN", function()
 	ns.BorrowTrails()
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
+	C_ChatInfo.RegisterAddonMessagePrefix(PACK)
 	local ear = CreateFrame("Frame")
 	ear:RegisterEvent("CHAT_MSG_ADDON")
 	ear:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
-		if ns.IsSecret(prefix) or ns.IsSecret(text) or ns.IsSecret(sender) or prefix ~= PREFIX then return end
+		if ns.IsSecret(prefix) or ns.IsSecret(text) or ns.IsSecret(sender) or (prefix ~= PREFIX and prefix ~= PACK) then return end
 		local me = UnitName and UnitName("player")
-		if (channel ~= "YELL" and channel ~= "GUILD") or (sender:match("^[^%-]+")) == me then return end
-		ns.HearTrail(text, sender)
+		if (sender:match("^[^%-]+")) == me then return end
+		if prefix == PACK then
+			if channel == "GUILD" or channel == "PARTY" or channel == "RAID" or channel == "YELL" then ns.HearPack(text, sender) end
+		elseif channel == "YELL" or channel == "GUILD" then
+			ns.HearTrail(text, sender)
+		end
 	end)
 end)
 
@@ -160,7 +233,10 @@ function ns.Tread(who, continent, north, west)
 	if (was.north - north) ^ 2 + (was.west - west) ^ 2 > STEP * STEP then return end
 	Link(continent, was.key, key)
 	-- only your own steps are passed on
-	if who == "player" and ns.db.sharePaths then Remember(continent, was.key, key) end
+	if who == "player" then
+		mine[continent .. ":" .. was.key], mine[continent .. ":" .. key] = GetTime(), GetTime()
+		if ns.db.sharePaths then Remember(continent, was.key, key) end
+	end
 end
 
 -- The square walked before that is closest to a spot, if there is one close by.

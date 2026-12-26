@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.1.2
+
+**Release name:** Long Overdue v1.1.2
+
+### Changed
+- Book characters now match what you find in the world: Slate is a stone tablet, Nara is a scroll, Spud is a book and Gaze is a bundle of research notes.
+
 ## v1.1.1
 
 **Release name:** Long Overdue v1.1.1

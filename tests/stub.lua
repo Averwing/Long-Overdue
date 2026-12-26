@@ -84,7 +84,7 @@ PlaySound = noop
 function UnitName() end
 function PlaySoundFile() return true, 1 end
 function StopSound() end
-C_Timer = { After=function() end }
+C_Timer = { After=function() end, NewTicker=function(_, fn) TICKERS = TICKERS or {} TICKERS[#TICKERS+1] = fn return {} end }
 C_ChatInfo = { SendAddonMessage=noop, RegisterAddonMessagePrefix=noop }
 PARTY = {}
 function IsInRaid() return false end function IsInGroup() return #PARTY>0 end function IsInGuild() return false end

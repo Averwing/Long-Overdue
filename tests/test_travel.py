@@ -163,3 +163,19 @@ C_Minimap={GetViewRadius=function() return 200 end}""")
 pts=l.table_from([l.table_from([a[0],a[1],a[2]]), l.table_from([a[0],a[1]+500,a[2]])])
 used,drawn=ns.DrawMiniPath(pts,None); assert used>3, used
 print('minimap ok')
+
+# Ear Licker's compass: our navigator hides, navigation carries on.
+g=Game(level=60); ns=g.ns; l=g.l
+def run():
+    g.tick(.05,20)
+    for f in g.g.TICKERS.values(): f()
+nav=lambda: g.g.LongOverdueNavigator
+loc=g.books[1].locs[1]
+run(); assert not nav()._shown
+ns.SetWaypoint(loc); run(); assert nav()._shown
+l.execute('UP=true EarLickerFinder={IsShown=function() return UP end}'); run()
+assert not nav()._shown and ns.navigating is not None
+ns.SetWaypoint(loc); run(); assert not nav()._shown, 'started while the compass is up'
+l.execute('UP=false'); run(); assert nav()._shown, 'comes back'
+l.execute('UP=true'); run(); ns.Guide(None); run(); l.execute('UP=false'); run(); assert not nav()._shown, 'ended while hidden'
+print('ear licker ok')

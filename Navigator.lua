@@ -12,6 +12,17 @@ local guide            -- a place you asked for
 local target, mode     -- what it shows now, and why: "guide", "route" or "near"
 local snoozed = {}     -- books you waved away, until you leave the area
 local cheer, cheerEnds -- a book you just picked up
+local wanted = false   -- whether the navigator would be on screen if nothing else were
+
+-- Ear Licker Services has its own compass. While it's up ours stays off the screen; navigation
+-- carries on underneath. Looked up each time, as that add-on may load later or not at all.
+local function EarLickerUp()
+	local finder = EarLickerFinder
+	return finder and finder.IsShown and finder:IsShown() and true or false
+end
+local function Display()
+	if nav then nav:SetShown(wanted and not EarLickerUp()) end
+end
 
 function ns.Guide(loc)
 	guide = loc
@@ -274,7 +285,8 @@ local function Think()
 		nav:ClearAllPoints()
 		nav:SetPoint("TOP", UIParent, "TOP", aside, -70)
 	end
-	nav:SetShown(show)
+	wanted = show
+	Display()
 end
 
 ns.On("FOUND", function(book)
@@ -284,6 +296,8 @@ end)
 ns.On("LOGIN", function()
 	Build()
 	nav:Hide()
+	-- Its own ticker: a few times a second is enough.
+	C_Timer.NewTicker(0.25, Display)
 	-- A separate driver, because a hidden frame gets no updates.
 	local wait = 0
 	CreateFrame("Frame"):SetScript("OnUpdate", function(_, elapsed)

@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.0.9
+
+**Release name:** Long Overdue v1.0.9
+
+### Changed
+- While Ear Licker Services shows its compass, the Long Overdue arrow steps out of the way. Navigation carries on, and the arrow comes back when that compass closes.
+
 ## v1.0.8
 
 **Release name:** Long Overdue v1.0.8

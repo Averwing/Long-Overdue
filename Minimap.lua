@@ -77,15 +77,23 @@ local function PlaceButton()
 end
 local function BuildButton()
 	button = CreateFrame("Button", "LongOverdueMinimapButton", Minimap)
-	button:SetSize(34, 34)
+	-- Built like the usual addon button (the game's own ring and backing), so it matches the others.
+	button:SetSize(31, 31)
 	button:SetFrameLevel(Minimap:GetFrameLevel() + 8)
 	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	button:RegisterForDrag("LeftButton")
-	ns.S.Put(button, "mini"):SetAllPoints()
-	local glow = ns.S.Put(button, "mini", nil, nil, "HIGHLIGHT")
-	glow:SetAllPoints()
+	local function Part(layer, file, size, x, y)
+		local part = button:CreateTexture(nil, layer)
+		part:SetTexture(file)
+		part:SetSize(size, size)
+		part:SetPoint("TOPLEFT", x, y)
+		return part
+	end
+	Part("BACKGROUND", "Interface\\Minimap\\UI-Minimap-Background", 20, 7, -5)
+	button.icon = Part("ARTWORK", "Interface\\AddOns\\LongOverdue\\Textures\\Button", 18, 7, -6)
+	Part("OVERLAY", "Interface\\Minimap\\MiniMap-TrackingBorder", 53, 0, 0)
+	local glow = Part("HIGHLIGHT", "Interface\\Minimap\\UI-Minimap-ZoomButton-Highlight", 31, 0, 0)
 	glow:SetBlendMode("ADD")
-	glow:SetAlpha(0.35)
 	button:SetScript("OnClick", function(_, which)
 		if which == "RightButton" then ns.OpenSettings() else ns.ToggleWindow() end
 	end)

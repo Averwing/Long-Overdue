@@ -8,7 +8,7 @@
 - A little arrow next to Settings drops down two checkmarks: Show book text on screen and Book voices. Pick either, both or neither.
 
 ### Changed
-- New button icon: Lumen the reading lamp.
+- New button icon: Lumen the reading lamp, in the same style of ring as other addon buttons.
 - The Characters tab is now called My Alts.
 - The "How it works" button is gone. The welcome page still shows the first time you open the add-on.
 

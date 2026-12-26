@@ -35,11 +35,12 @@ local function Link(continent, a, b)
 	cachedKey = nil
 end
 
--- Swapping paths with other players who have the add-on and are close by (yell range).
+-- Swapping paths with other players who have the add-on: close by (yell range) and in your guild.
 -- Message: "T;<continent>;x,y x,y x,y|x,y x,y"  squares in the order walked; "|" is a break.
 local PREFIX = "LOTRAIL"
 local SEND_EVERY, MOST_SQUARES = 20, 24
 local outbox, heardAt = {}, {}
+local waiting, GUILD_DELAY = {}, 120 -- messages still to go to the guild
 
 local function Square(key)
 	local x = math.floor(key / 100000 + 0.5)
@@ -125,8 +126,17 @@ end
 local function Share()
 	if not ns.db.sharePaths or (IsInInstance and IsInInstance()) or InCombatLockdown()
 		or (C_ChatInfo.InChatMessagingLockdown and C_ChatInfo.InChatMessagingLockdown()) then return end
-	local text = ns.PackTrail()
-	if text then pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, "YELL") end
+	local text, now = ns.PackTrail(), GetTime()
+	if text then
+		pcall(C_ChatInfo.SendAddonMessage, PREFIX, text, "YELL")
+		waiting[#waiting + 1] = { text = text, at = now }
+		while #waiting > 30 do table.remove(waiting, 1) end
+	end
+	-- Guildmates hear it two minutes later, so nobody can use it to follow you.
+	if waiting[1] and now - waiting[1].at >= GUILD_DELAY then
+		local old = table.remove(waiting, 1)
+		if IsInGuild and IsInGuild() then pcall(C_ChatInfo.SendAddonMessage, PREFIX, old.text, "GUILD") end
+	end
 end
 
 ns.On("LOGIN", function()
@@ -137,7 +147,7 @@ ns.On("LOGIN", function()
 	ear:SetScript("OnEvent", function(_, _, prefix, text, channel, sender)
 		if ns.IsSecret(prefix) or ns.IsSecret(text) or ns.IsSecret(sender) or prefix ~= PREFIX then return end
 		local me = UnitName and UnitName("player")
-		if channel ~= "YELL" or (sender:match("^[^%-]+")) == me then return end
+		if (channel ~= "YELL" and channel ~= "GUILD") or (sender:match("^[^%-]+")) == me then return end
 		ns.HearTrail(text, sender)
 	end)
 end)

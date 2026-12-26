@@ -1,7 +1,7 @@
 ## Interface: 16001
 ## Title: Long Overdue
 ## Notes: Library book finder. An arrow leads you to books nearby, with map pins, routes, rewards and group sharing.
-## Version: 1.0.4
+## Version: 1.0.5
 ## X-Curse-Project-ID: 1897646
 ## Category: Map
 ## IconTexture: Interface\AddOns\LongOverdue\Textures\Icon

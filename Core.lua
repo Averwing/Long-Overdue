@@ -261,16 +261,50 @@ local function ItemTooltip(tooltip, data)
 end
 TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, ItemTooltip)
 
-function ns.PinClick(loc, button)
+-- Tracking is the game's own marker: it floats on screen over the spot.
+function ns.IsTracked(loc) return ns.tracked == loc end
+function ns.Track(loc)
+	if not (C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(loc.map)) then
+		ns.Print("The game can't track a spot on that map. Use Navigate instead.")
+		return
+	end
+	C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(loc.map, loc.x / 100, loc.y / 100))
+	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
+	ns.tracked = loc
+	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
+end
+function ns.StopTracking()
+	if C_Map.ClearUserWaypoint then C_Map.ClearUserWaypoint() end
+	ns.tracked = nil
+end
+-- A book you no longer need stops being tracked.
+ns.On("UPDATE", function()
+	if ns.tracked and not ns.PinState(ns.tracked.book) then ns.StopTracking() end
+end)
+
+local function PinMenu(pin, loc)
+	MenuUtil.CreateContextMenu(pin, function(_, root)
+		root:CreateTitle(ns.BookName(loc.book))
+		if ns.IsTracked(loc) then
+			root:CreateButton("Stop tracking", ns.StopTracking)
+		else
+			root:CreateButton("Track", function() ns.Track(loc) end)
+		end
+		root:CreateButton("Navigate", function() ns.SetWaypoint(loc) end)
+		root:CreateButton("Details", function() ns.OpenBook(loc.book) end)
+	end)
+end
+
+function ns.PinClick(loc, button, pin)
 	if IsShiftKeyDown() then
 		ns.ToggleMark(loc.book)
 	elseif button == "RightButton" then
 		ns.OpenBook(loc.book)
 	else
-		ns.SetWaypoint(loc)
+		PinMenu(pin, loc)
 	end
 end
-ns.PIN_HELP = "Click: guide me there   Right-click: details   Shift-click: mark or unmark"
+ns.PIN_HELP = "Click: track or navigate   Right-click: details   Shift-click: mark or unmark"
 
 -- Round badge used for both kinds of map pin.
 function ns.CreatePin(parent)
@@ -279,6 +313,10 @@ function ns.CreatePin(parent)
 	pin:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	pin.border = S.Put(pin, "pin", nil, nil, "BACKGROUND")
 	pin.border:SetAllPoints()
+	pin.glow = pin:CreateTexture(nil, "BACKGROUND", nil, -8)
+	pin.glow:SetTexture("Interface\\AddOns\\LongOverdue\\Textures\\Glow")
+	pin.glow:SetBlendMode("ADD")
+	pin.glow:SetPoint("CENTER")
 	pin.icon = pin:CreateTexture(nil, "ARTWORK")
 	pin.label = S.Text(pin, 13, S.CREAM, nil, "CENTER", "OUTLINE")
 	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
@@ -300,13 +338,15 @@ function ns.CreatePin(parent)
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	pin:SetScript("OnClick", function(self, button)
-		if self.librarian then ns.SetWaypoint(self.librarian) else ns.PinClick(self.loc, button) end
+		if self.librarian then ns.SetWaypoint(self.librarian) else ns.PinClick(self.loc, button, self) end
 	end)
 	return pin
 end
 function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
 	pin.loc, pin.librarian = loc, nil
+	pin.glow:SetSize(size * 1.8, size * 1.8)
+	pin.glow:Show()
 	if pin.alert then pin.alert:Hide() end
 	pin.label:ClearAllPoints()
 	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
@@ -327,6 +367,7 @@ end
 function ns.StyleLibrarianPin(pin, npc)
 	local size = pin:GetWidth()
 	pin.librarian, pin.loc = npc, nil
+	pin.glow:Hide()
 	if not pin.alert then
 		pin.alert = pin:CreateTexture(nil, "OVERLAY")
 		pin.alert:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")

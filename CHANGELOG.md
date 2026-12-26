@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.0.5
+
+**Release name:** Long Overdue v1.0.5
+
+### New
+- Books on the map and minimap now glow, and sit above other addons' icons.
+- Click a book on the map to choose Track (the game's on-screen marker) or Navigate (the arrow).
+
 ## v1.0.4
 
 **Release name:** Long Overdue v1.0.4

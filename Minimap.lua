@@ -19,7 +19,7 @@ local function Refresh()
 	for i, entry in ipairs(active) do
 		if not pins[i] then
 			pins[i] = ns.CreatePin(Minimap)
-			pins[i]:SetFrameLevel(Minimap:GetFrameLevel() + 6)
+			pins[i]:SetFrameLevel(Minimap:GetFrameLevel() + 20)
 		end
 		pins[i]:SetSize(ns.db.minimapSize, ns.db.minimapSize)
 		ns.StylePin(pins[i], entry.loc, entry.helping)
@@ -78,7 +78,7 @@ end
 local function BuildButton()
 	button = CreateFrame("Button", "LongOverdueMinimapButton", Minimap)
 	button:SetSize(34, 34)
-	button:SetFrameLevel(Minimap:GetFrameLevel() + 8)
+	button:SetFrameLevel(Minimap:GetFrameLevel() + 25)
 	button:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	button:RegisterForDrag("LeftButton")
 	ns.S.Put(button, "mini"):SetAllPoints()

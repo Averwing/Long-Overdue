@@ -77,7 +77,7 @@ local function Attach()
 	local canvas = WorldMapFrame:GetCanvas()
 	layer = CreateFrame("Frame", nil, canvas)
 	layer:SetAllPoints(canvas)
-	layer:SetFrameLevel(2150)
+	layer:SetFrameLevel(9000) -- above the icons other addons put on the map
 	-- Runs only while the map is open.
 	layer:SetScript("OnUpdate", function()
 		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()

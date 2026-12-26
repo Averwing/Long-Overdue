@@ -57,3 +57,10 @@ All code and artwork is original. Fonts: Almendra (SIL Open Font License) and Sp
 ## Voices
 
 The book voices are computer-made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+
+## Support
+
+Long Overdue is free. If you would like to support it:
+
+- [Buy Me a Coffee](https://buymeacoffee.com/averwing)
+- [PayPal](https://www.paypal.com/donate/?hosted_button_id=J88WP3MDSR8EW)

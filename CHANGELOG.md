@@ -6,7 +6,8 @@
 
 ### New
 - Click a book on the map to choose Track (the game's on-screen marker) or Navigate (the arrow).
-- The book you are tracking glows on the map and minimap, and sits above other addons' icons.
+- A book you pick with Track, Navigate or Show on map glows and comes to the top. The others stay plain, under quest and other addon icons.
+- Navigation knows the boats and zeppelins: the arrow leads you to the right dock first.
 
 ## v1.0.4
 

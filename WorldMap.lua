@@ -5,13 +5,15 @@ local _, ns = ...
 local layer
 local pins, used = {}, 0
 local shownMap, shownScale, dirty, pinged
+-- Just above the map artwork (which starts at 2000), so quest and other addon icons cover the
+-- books. The hand-in marker keeps the height it had.
+local BOOK_LAYER, HANDIN_LEVEL = 2010, 2151
 
 local function Place(loc, x, y, canvas, scale)
 	used = used + 1
 	local pin = pins[used]
 	if not pin then
 		pin = ns.CreatePin(layer)
-		pin.level, pin.top = layer:GetFrameLevel() + 1, 9000
 		pins[used] = pin
 	end
 	local size = ns.db.mapSize
@@ -56,6 +58,7 @@ local function Draw(mapID, scale)
 					local x, y = Position(loc, mapID, isContinent)
 					if x then
 						local pin = Place(loc, x, y, canvas, scale)
+						pin.level, pin.top = layer:GetFrameLevel() + 1, 9000
 						ns.StylePin(pin, loc, helping, loc == pinged)
 						pin.label:SetText(ns.RouteStep(loc) or "")
 					end
@@ -66,6 +69,7 @@ local function Draw(mapID, scale)
 			local npc = ns.Librarian()
 			if npc and npc.map == mapID then
 				local pin = Place(npc, npc.x / 100, npc.y / 100, canvas, scale)
+				pin.level = HANDIN_LEVEL
 				ns.StyleLibrarianPin(pin, npc)
 			end
 		end
@@ -78,7 +82,7 @@ local function Attach()
 	local canvas = WorldMapFrame:GetCanvas()
 	layer = CreateFrame("Frame", nil, canvas)
 	layer:SetAllPoints(canvas)
-	layer:SetFrameLevel(2150)
+	layer:SetFrameLevel(BOOK_LAYER)
 	-- Runs only while the map is open.
 	layer:SetScript("OnUpdate", function()
 		local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()

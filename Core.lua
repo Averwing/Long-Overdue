@@ -178,6 +178,10 @@ function ns.SetWaypoint(loc, title)
 	end
 	if ns.db.navigator then ns.Guide(loc) end
 	ns.Print(string.format("Guiding you to %s, %s %s", title, ns.ZoneName(loc.map), ns.Coords(loc)))
+	local legs = ns.Journey and ns.Journey(loc)
+	if legs then ns.Print(ns.Directions(legs)) end
+	ns.navigating = loc
+	ns.Fire("UPDATE")
 end
 function ns.ShowOnMap(loc)
 	if InCombatLockdown() then
@@ -263,6 +267,11 @@ TooltipDataProcessor.AddTooltipPostCall(Enum.TooltipDataType.Item, ItemTooltip)
 
 -- Tracking is the game's own marker: it floats on screen over the spot.
 function ns.IsTracked(loc) return ns.tracked == loc end
+function ns.IsSought(loc) return ns.tracked == loc or ns.navigating == loc end
+local function SayDirections(loc)
+	local legs = ns.Journey and ns.Journey(loc)
+	if legs then ns.Print(ns.Directions(legs)) end
+end
 function ns.Track(loc)
 	if not (C_Map.CanSetUserWaypointOnMap and C_Map.CanSetUserWaypointOnMap(loc.map)) then
 		ns.Print("The game can't track a spot on that map. Use Navigate instead.")
@@ -272,6 +281,7 @@ function ns.Track(loc)
 	C_SuperTrack.SetSuperTrackedUserWaypoint(true)
 	ns.tracked = loc
 	ns.Print("Tracking " .. ns.BookName(loc.book) .. ".")
+	SayDirections(loc)
 	ns.Fire("UPDATE")
 end
 function ns.StopTracking()
@@ -282,6 +292,8 @@ end
 -- A book you no longer need stops being tracked.
 ns.On("UPDATE", function()
 	if ns.tracked and not ns.PinState(ns.tracked.book) then ns.StopTracking() end
+	local going = ns.navigating
+	if going and going.book and not ns.PinState(going.book) then ns.navigating = nil end
 end)
 
 local function PinMenu(pin, loc)
@@ -347,8 +359,9 @@ end
 function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
 	pin.loc, pin.librarian = loc, nil
-	-- Only the book you are tracking glows and sits above other addons' icons.
-	local tracked = ns.IsTracked(loc)
+	-- Only a book you picked (Track, Navigate or Show on map) glows and comes to the top.
+	-- The rest stay plain, underneath other addons' icons.
+	local tracked = pinged or ns.IsSought(loc)
 	pin.glow:SetSize(size * 1.8, size * 1.8)
 	pin.glow:SetShown(tracked)
 	if pin.level then pin:SetFrameLevel(tracked and pin.top or pin.level) end

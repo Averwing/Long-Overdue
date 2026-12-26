@@ -19,7 +19,7 @@ local function Refresh()
 	for i, entry in ipairs(active) do
 		if not pins[i] then
 			pins[i] = ns.CreatePin(Minimap)
-			pins[i].level, pins[i].top = Minimap:GetFrameLevel() + 6, Minimap:GetFrameLevel() + 20
+			pins[i].level, pins[i].top = Minimap:GetFrameLevel() + 3, Minimap:GetFrameLevel() + 20
 		end
 		pins[i]:SetSize(ns.db.minimapSize, ns.db.minimapSize)
 		ns.StylePin(pins[i], entry.loc, entry.helping)

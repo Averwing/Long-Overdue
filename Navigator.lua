@@ -48,7 +48,8 @@ local function Dismiss()
 		-- Only the "Collected!" card was showing. Leave the next book or route alone.
 		cheer = nil
 	elseif mode == "guide" then
-		guide = nil
+		guide, ns.navigating = nil, nil
+		ns.Fire("UPDATE")
 	elseif mode == "route" then
 		ns.ToggleRoute(false)
 	elseif target then
@@ -178,6 +179,28 @@ local function Paint()
 	local pc, pn, pw = ns.PlayerPos()
 	local c, n, w = ns.WorldPos(target)
 	SetTitle(book and ns.BookName(book) or target.name)
+	-- Too far to walk: lead the way to the dock first.
+	local leg = pc and nav.legs and nav.legs[1]
+	if leg then
+		local dc, dn, dw = ns.WorldPos(leg.dock)
+		if dc == pc then
+			local far = math.sqrt((dn - pn) ^ 2 + (dw - pw) ^ 2)
+			local Kind = leg.kind == "boat" and "Boat" or "Zeppelin"
+			nav.info:SetText(string.format("%s to %s  -  %d yards", Kind, leg.to.name, far))
+			local facing = GetPlayerFacing()
+			if far <= 40 or ns.IsSecret(facing) or not facing then
+				ShowMascot(book, true)
+				nav.line:SetText(string.format("Board the %s to %s here.", leg.kind, leg.to.name))
+				return
+			end
+			local angle = math.atan2(dw - pw, dn - pn) - facing
+			ShowMascot(book, false)
+			S.Arrow(nav.arrow, angle)
+			nav.arrow:SetVertexColor(ns.ArrowColor(angle))
+			nav.line:SetText(string.format("Take the %s from %s.", leg.kind, leg.dock.name))
+			return
+		end
+	end
 	if not pc or pc ~= c then
 		ShowMascot(book, true)
 		nav.info:SetText(ns.ZoneName(target.map) .. " " .. ns.Coords(target))
@@ -207,6 +230,7 @@ end
 local function Think()
 	local was = target
 	target, mode = Choose()
+	nav.legs = target and ns.Journey(target)
 	if cheer and GetTime() > cheerEnds then cheer = nil end
 	local show = ns.db.navigator and (target or cheer) and not (ns.db.navCombat and InCombatLockdown()) and true or false
 	if show and mode == "near" and target ~= was and not cheer and ns.db.navSound then

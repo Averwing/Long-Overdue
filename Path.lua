@@ -74,9 +74,14 @@ function ns.PathReport()
 		name, #points, placed, tostring(mapID), #dots, #lines)
 end
 
-function ns.DrawPath(layer, mapID, scale, canvas)
+local last -- the points drawn last, so zooming doesn't work the whole way out again
+
+function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 	local used, drawn, labels = 0, 0, 0
-	local points = ns.db.mapPins and mapID and ns.PathPoints()
+	local points = ns.db.mapPins and mapID and (zooming and last or ns.PathPoints())
+	last = points
+	-- Dots are spaced by zoom steps, so they don't crawl along the path while you zoom.
+	local step = 1.25 ^ math.floor(math.log(scale) / math.log(1.25) + 0.5)
 	if points then
 		local width, height = canvas:GetWidth(), canvas:GetHeight()
 		local carry = 0 -- how far into the next walking piece its first dot falls
@@ -124,7 +129,7 @@ function ns.DrawPath(layer, mapID, scale, canvas)
 					end
 					carry = 0
 				else
-					local spots, gap = {}, style.gap / scale
+					local spots, gap = {}, style.gap / step
 					local d = a.ride and 0 or carry
 					local reach = a.ride and long * 1.1 or long
 					while d <= reach and #spots < 500 do

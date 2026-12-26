@@ -45,7 +45,7 @@ local function Position(loc, mapID, isContinent)
 	if cached then return cached[1], cached[2] end
 end
 
-local function Draw(mapID, scale)
+local function Draw(mapID, scale, zooming)
 	used = 0
 	if ns.db.mapPins and mapID then
 		local canvas = WorldMapFrame:GetCanvas()
@@ -75,7 +75,7 @@ local function Draw(mapID, scale)
 		end
 	end
 	for i = used + 1, #pins do pins[i]:Hide() end
-	ns.DrawPath(layer, mapID, scale, WorldMapFrame:GetCanvas())
+	ns.DrawPath(layer, mapID, scale, WorldMapFrame:GetCanvas(), zooming)
 end
 
 local function Attach()
@@ -104,6 +104,15 @@ local function Attach()
 		end
 	end)
 	layer:SetScript("OnHide", function() pinged, dirty = nil, true end)
+	-- Redraw in the same frame the map zooms. A frame late and everything wobbles.
+	if hooksecurefunc and WorldMapFrame.OnCanvasScaleChanged then
+		hooksecurefunc(WorldMapFrame, "OnCanvasScaleChanged", function()
+			local mapID, scale = WorldMapFrame:GetMapID(), WorldMapFrame:GetCanvasScale()
+			if not layer:IsVisible() or not scale or scale <= 0 or mapID ~= shownMap then return end
+			shownScale = scale
+			Draw(mapID, scale, true)
+		end)
+	end
 end
 
 ns.On("LOGIN", Attach)

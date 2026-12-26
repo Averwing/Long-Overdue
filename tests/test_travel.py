@@ -196,3 +196,18 @@ layer=l.eval('CreateFrame("Frame")'); canvas=l.eval('CreateFrame("Frame")'); can
 ns.DrawPath(layer,1423,1,canvas)
 assert l.eval('(function() for _,x in ipairs(placed) do if x<0 then return true end end return false end)()'), 'cut off at the edge'
 print('openmap ok')
+
+# The arrow doesn't send you back for a flight that saves little, or after you've walked past.
+g=Game(level=60); ns=g.ns; l=g.l; ns.faction='Horde'
+l.execute('WB[1423]={0,0,-10000,3800,1219} C_Map.GetBestMapForUnit=function() return 1423 end')
+ns.FlightPoints=l.eval('function() return {{map=1423,x=10,y=50,name="Near"},{map=1423,x=95,y=50,name="Far"}} end')
+def stand(x): p=ns.WorldPos(l.table_from({'map':1423,'x':x,'y':50})); g.at((p[0],p[1],p[2])); ns.journeys=None
+def goal(x=96): return l.table_from({'map':1423,'x':x,'y':50})
+stand(12); assert ns.Journey(goal())[1].kind=='flight'   # a big saving
+stand(12); assert ns.Journey(goal(29)) is None           # a small one: walk
+there=goal()
+stand(12); assert ns.Journey(there)[1].kind=='flight'
+stand(18); assert ns.Journey(there) is None              # walked on past the flight master
+stand(11); assert ns.Journey(there) is None              # and it stays that way
+stand(18); assert ns.Journey(goal())[1].kind=='flight'   # a fresh pick still offers it
+print('no doubling back ok')

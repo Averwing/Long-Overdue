@@ -45,6 +45,10 @@ local LINES = {
 }
 local RIDE = 2000 -- what waiting and riding is worth, in yards of travel
 local FLY, FLY_SPEED = 900, 0.4 -- a flight: the fuss of taking off, then this much of a yard per yard
+-- A flight is only suggested when it beats walking by a good margin. Once suggested it is kept
+-- until the margin gets small, so the arrow doesn't swap back and forth.
+local WORTH, KEEP = 0.8, 0.95
+local PASSED = 300 -- yards on past a flight master before we take it you're walking
 -- Flight masters: map, x, y, who may use it, name. From foreverwowmap.com.
 local MASTERS = {
 	{ 1425, 11.1, 46.1, "A", "Aerie Peak" },
@@ -174,6 +178,7 @@ local function Master(name)
 end
 
 local taking, air -- the flight just chosen, and the one you're on
+local trips = setmetatable({}, { __mode = "k" }) -- per destination, see WalkingOn
 
 function ns.TookFlight(slot)
 	local from
@@ -308,7 +313,11 @@ end)
 
 local taxi = CreateFrame("Frame")
 pcall(taxi.RegisterEvent, taxi, "TAXIMAP_OPENED")
-taxi:SetScript("OnEvent", Learn)
+-- Standing at a flight master puts flights back on the table.
+taxi:SetScript("OnEvent", function()
+	wipe(trips)
+	Learn()
+end)
 
 local ISLAND = { [1438] = true, [1457] = true } -- Teldrassil and Darnassus: no way off on foot
 
@@ -324,7 +333,7 @@ local function Walk(a, b)
 end
 
 -- The rides to take from where you stand to loc, in order, or nil to go straight there.
-local function Plan(loc)
+local function Plan(loc, noFlights, flying)
 	local continent, north, west = ns.PlayerPos()
 	local goal = loc and Place(loc)
 	if not continent or not goal then return end
@@ -348,7 +357,7 @@ local function Plan(loc)
 		end
 	end
 	local docks = setmetatable({}, { __index = DOCKS })
-	local flights = ns.FlightPoints()
+	local flights = noFlights and {} or ns.FlightPoints()
 	for i, point in ipairs(flights) do
 		docks["taxi" .. i] = point
 		places["taxi" .. i] = Place(point)
@@ -362,13 +371,19 @@ local function Plan(loc)
 	end
 
 	-- Cheapest way through the docks. cost[dock] is the price of landing there.
-	local best, legs = Walk(start, goal), nil
+	local straight = Walk(start, goal)
+	local best, legs = straight, nil
 	local cost, path, done = {}, {}, {}
 	local function Board(here, spent, soFar)
 		local flown = soFar[#soFar] and soFar[#soFar].kind == "flight"
 		for _, ride in ipairs(rides) do
 			local walk = not (flown and ride.kind == "flight") and Walk(here, places[ride.from])
 			local total = walk and spent + walk + ride.price
+			-- A flight master further from the book than you are means doubling back: count it.
+			if total and ride.kind == "flight" and straight then
+				local off = Walk(places[ride.from], goal)
+				if off then total = total + math.max(0, off - straight) end
+			end
 			if total and (not cost[ride.to] or total < cost[ride.to]) then
 				cost[ride.to] = total
 				local list = {}
@@ -390,7 +405,29 @@ local function Plan(loc)
 		if walk and (not best or cost[at] + walk < best) then best, legs = cost[at] + walk, path[at] end
 		Board(places[at], cost[at], path[at])
 	end
+	if legs and straight and best > straight * (flying and KEEP or WORTH) then
+		for _, leg in ipairs(legs) do
+			if leg.kind ~= "flight" then return legs end
+		end
+		return
+	end
 	return legs
+end
+
+-- Per destination: the flight master you were sent to, and whether you walked on past.
+local function WalkingOn(loc, leg)
+	local trip = trips[loc]
+	local far, left = ns.Distance(leg.dock), ns.Distance(loc)
+	if not far or not left then return end
+	if not trip or trip.dock ~= leg.dock.name or far < trip.far then
+		trips[loc] = { dock = leg.dock.name, far = far, left = left }
+		return
+	end
+	-- Further from the flight master than you were, and nearer the book: you're walking.
+	if far > trip.far + PASSED and left < trip.left - PASSED / 2 then
+		trip.walking = true
+		return true
+	end
 end
 
 -- Asked many times a second by the arrow and the map, so an answer is kept for a second.
@@ -400,7 +437,12 @@ function ns.Journey(loc)
 	local kept = ns.journeys and ns.journeys[loc]
 	if kept and now - kept.at < 2 then return kept.legs end
 	ns.journeys = ns.journeys or setmetatable({}, { __mode = "k" })
-	local legs = Plan(loc)
+	local walking = trips[loc] and trips[loc].walking
+	local flying = kept and kept.legs and kept.legs[1].kind == "flight"
+	local legs = Plan(loc, walking, flying)
+	if not walking and legs and legs[1].kind == "flight" and not ns.Flying() and WalkingOn(loc, legs[1]) then
+		legs = Plan(loc, true)
+	end
 	ns.journeys[loc] = { at = now, legs = legs }
 	return legs
 end

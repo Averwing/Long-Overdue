@@ -3,6 +3,10 @@ local _, ns = ...
 -- Pins live on a plain frame of our own laid over the map canvas. They are not registered
 -- with Blizzard's map system, so they can't interfere with it in combat.
 local layer
+-- The path has its own frame, high up: map artwork laid over the canvas was hiding it.
+-- A book you picked (9000) still sits on top.
+local pathLayer
+local PATH_LEVEL = 8000
 local pins, used = {}, 0
 local shownMap, shownScale, dirty, pinged
 -- Just above the map artwork (which starts at 2000), so quest and other addon icons cover the
@@ -75,7 +79,7 @@ local function Draw(mapID, scale, zooming)
 		end
 	end
 	for i = used + 1, #pins do pins[i]:Hide() end
-	ns.DrawPath(layer, mapID, scale, WorldMapFrame:GetCanvas(), zooming)
+	ns.DrawPath(pathLayer, mapID, scale, WorldMapFrame:GetCanvas(), zooming)
 end
 
 local function Attach()
@@ -84,6 +88,9 @@ local function Attach()
 	layer = CreateFrame("Frame", nil, canvas)
 	layer:SetAllPoints(canvas)
 	layer:SetFrameLevel(BOOK_LAYER)
+	pathLayer = CreateFrame("Frame", nil, canvas)
+	pathLayer:SetAllPoints(canvas)
+	pathLayer:SetFrameLevel(PATH_LEVEL)
 	-- Runs only while the map is open.
 	local since = 0
 	layer:SetScript("OnUpdate", function(_, elapsed)
@@ -99,7 +106,7 @@ local function Attach()
 			since = since + (elapsed or 0)
 			if since > 0.5 then
 				since = 0
-				ns.DrawPath(layer, mapID, scale, canvas)
+				ns.DrawPath(pathLayer, mapID, scale, canvas)
 			end
 		end
 	end)

@@ -90,6 +90,18 @@ local function Draw(mapID, scale, zooming)
 			end
 		end
 	end
+	-- Waypoints you typed show whether or not book pins are on, on any map their spot falls on.
+	if mapID then
+		local canvas = WorldMapFrame:GetCanvas()
+		for i, loc in ipairs(ns.WaypointLocs()) do
+			local x, y = Position(loc, mapID, true, stitched)
+			if x then
+				local pin = Place(loc, x, y, canvas, scale)
+				pin.level, pin.top = math.max(HANDIN_LEVEL, art + 2), 9000
+				ns.StyleWaypointPin(pin, loc, i)
+			end
+		end
+	end
 	for i = used + 1, #pins do pins[i]:Hide() end
 	ns.DrawPath(pathLayer, mapID, scale, WorldMapFrame:GetCanvas(), zooming)
 end

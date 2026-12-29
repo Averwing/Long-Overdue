@@ -106,6 +106,7 @@ local DIRS = { { 1, 0 }, { 1, 1 }, { 0, 1 }, { -1, 1 }, { -1, 0 }, { -1, -1 }, {
 local PACK = "PackRatWay"
 local KEPT_FOR_YOU = 5000 -- room left for your own walking
 local round, roundAt, turn, packHeard = {}, 0, 0, {}
+local towerTurn, TOWER_EVERY = 0, 15 -- one message in this many is a tower's way up
 
 local function Learn(continent, key, mask)
 	local x, y = math.floor(key / 2000) - 1000, key % 2000 - 1000
@@ -184,7 +185,9 @@ local function PassOn()
 	if IsInGuild and IsInGuild() then channels[#channels + 1] = "GUILD" end
 	if IsInGroup and IsInGroup() then channels[#channels + 1] = (IsInRaid and IsInRaid()) and "RAID" or "PARTY" end
 	channels[#channels + 1] = "YELL"
-	local text = ns.PassTrails()
+	-- Now and then a zeppelin tower's way up instead of ground.
+	towerTurn = towerTurn % TOWER_EVERY + 1
+	local text = towerTurn == 1 and ns.PassTower and ns.PassTower() or ns.PassTrails()
 	if not text then return end
 	turn = turn % #channels + 1
 	pcall(C_ChatInfo.SendAddonMessage, PACK, text, channels[turn])
@@ -218,7 +221,9 @@ ns.On("LOGIN", function()
 		local me = UnitName and UnitName("player")
 		if (sender:match("^[^%-]+")) == me then return end
 		if prefix == PACK then
-			if channel == "GUILD" or channel == "PARTY" or channel == "RAID" or channel == "YELL" then ns.HearPack(text, sender) end
+			if channel == "GUILD" or channel == "PARTY" or channel == "RAID" or channel == "YELL" then
+				if text:sub(1, 2) == "Z;" then ns.HearTower(text, sender) else ns.HearPack(text, sender) end
+			end
 		elseif channel == "YELL" or channel == "GUILD" then
 			ns.HearTrail(text, sender)
 		end
@@ -346,8 +351,8 @@ local function Walker(unit)
 	-- In combat the game hides some of these from add-ons, and a hidden value can't be compared.
 	local speed = GetUnitSpeed and GetUnitSpeed(unit)
 	if (UnitExists and not UnitExists(unit)) or (UnitOnTaxi and UnitOnTaxi(unit)) or (UnitIsDeadOrGhost and UnitIsDeadOrGhost(unit))
-		-- standing still on a moving boat is not walking
-		or ns.IsSecret(speed) or speed == 0 then
+		-- standing still on a moving boat is not walking, and nor is walking about on its deck
+		or ns.IsSecret(speed) or speed == 0 or (unit == "player" and ns.Riding and ns.Riding()) then
 		last[unit] = nil
 		return
 	end

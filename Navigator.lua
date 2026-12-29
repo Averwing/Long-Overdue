@@ -214,6 +214,13 @@ local function Paint()
 		nav.line:SetText("Sit back. I'll pick up when you land.")
 		return
 	end
+	local riding, rideKind = ns.RidingTo()
+	if ns.Riding() then
+		ShowMascot(book, true)
+		nav.info:SetText(riding and string.format("On the %s to %s", rideKind or "ship", riding.name) or "On board")
+		nav.line:SetText("Enjoy the ride. I'll pick up when you land.")
+		return
+	end
 	-- Too far to walk: lead the way to the dock first.
 	local leg = pc and nav.legs and nav.legs[1]
 	if leg then
@@ -225,6 +232,22 @@ local function Paint()
 			nav.banner:SetWidth(math.max(250, math.min(420, math.max(nav.name:GetStringWidth(), nav.info:GetStringWidth()) + 36)))
 			nav.title = nil
 			local facing = GetPlayerFacing()
+			-- A zeppelin leaves from the top of a tower: lead to the tower and up it.
+			local aim, words = nil, nil
+			if leg.kind == "zeppelin" then aim, words = ns.TowerStep(leg.dock) end
+			if words then
+				if not aim or ns.IsSecret(facing) or not facing then
+					ShowMascot(book, true)
+					nav.line:SetText(words)
+					return
+				end
+				local angle = math.atan2(aim[3] - pw, aim[2] - pn) - facing
+				ShowMascot(book, false)
+				S.Arrow(nav.arrow, angle)
+				nav.arrow:SetVertexColor(ns.ArrowColor(angle))
+				nav.line:SetText(words)
+				return
+			end
 			if far <= 40 or ns.IsSecret(facing) or not facing then
 				ShowMascot(book, true)
 				nav.line:SetText(leg.kind == "flight" and ("Fly to " .. leg.to.name .. " from here.")
@@ -250,7 +273,7 @@ local function Paint()
 	nav.info:SetText(string.format("%d yards  -  %s", dist, ns.ZoneName(target.map)))
 	if dist <= ARRIVED then
 		ShowMascot(book, true)
-		nav.line:SetText(book and book.hint or target.pin and "You're at your pin." or "Hand in the books you are carrying here.")
+		nav.line:SetText(book and book.hint or target.pin and "You're at your pin." or target.waypoint and "You're there." or "Hand in the books you are carrying here.")
 		return
 	end
 	local facing = GetPlayerFacing()
@@ -276,7 +299,8 @@ local function Think()
 		PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
 	end
 	-- A librarian has done their job once you're standing in front of them.
-	if mode == "guide" and not target.book and (ns.Distance(target) or 99) < 5 then ns.Guide(nil) end
+	-- (A waypoint clears itself when you reach it; see Waypoints.lua.)
+	if mode == "guide" and not target.book and not target.waypoint and (ns.Distance(target) or 99) < 5 then ns.Guide(nil) end
 	nav:SetScale(ns.db.navScale / 100 * SIZE)
 	-- Sit beside Pack Rat's arrow while it is up, unless you've put ours somewhere yourself.
 	local aside = not ns.db.navPos and ns.PackRatGuiding() and 320 or 0

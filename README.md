@@ -26,8 +26,19 @@ Books you have already turned in are picked up automatically. Visit your bank on
 | `/overdue map` | Show or hide all pins |
 | `/overdue settings` | Open the settings |
 | `/overdue reset` | Clear books marked by hand and skipped stops |
+| `/waypoint 61.4 22.4` | Put a waypoint on the map you're in |
+| `/waypoint Tirisfal Glades 61.4 22.4 Cage` | Put a named waypoint in another zone |
+| `/waypoint list` | List your waypoints |
+| `/waypoint go 2` | Point the arrow at waypoint 2 |
+| `/waypoint remove 2` | Remove waypoint 2 |
+| `/waypoint clear` | Remove all waypoints |
 
 Map pins: click to be guided there, right-click for details, shift-click to mark or unmark.
+
+## Waypoints
+`/waypoint` drops a numbered gold dot on the world map and minimap, and the arrow and map path take you there, by flight path, boat or zeppelin if that's quicker. Commas are fine (`61.4, 22.4`), the start of a zone name is enough (`/waypoint strang 31 30`), and `#1420` picks a map by number. A waypoint disappears when you reach it, and the arrow moves on to the closest one left. Click a waypoint to head there, right-click to remove it. Each character keeps their own.
+
+If another add-on already uses `/waypoint`, type `/overdue way` instead. With Pack Rat installed and up to date, both add-ons share one list of waypoints, whichever one you type into.
 
 ## Your other characters
 Log in once with each character. After that, the My Alts tab shows what all your other characters have turned in, collected and still miss. Click a mascot to open that book's card. The x removes a character from the list.
@@ -42,11 +53,12 @@ A sign says who to click for each book you're carrying, and the hand-in marker o
 Point at a library book in your bags or bank to see whether it's collected or turned in, and who to hand it in to. You can turn this off in the settings.
 
 ## The navigator
-It appears by itself within 300 yards of a book you need. The arrow is green when you face the book, amber when it's to your side and red when it's behind you. It points in a straight line, not along roads. When you arrive, it tells you where to look. Drag it to move it, and right-click to dismiss it. You can change its range and size in the settings.
+It appears by itself within 300 yards of a book you need. The arrow is green when you face the book, amber when it's to your side and red when it's behind you. It points in a straight line, not along roads. When you arrive, it tells you where to look. At a zeppelin tower it points at the side your zeppelin leaves from, and once you have ridden that zeppelin it leads you up the tower the way you walked it. Drag it to move it, and right-click to dismiss it. You can change its range and size in the settings.
 
 ## Good to know
 - The Liminal and the Arcane is hidden by default because players report it can't be found in Forever.
-- A Luddite's Guide to Caring for Your Demonic Pet is shown, but no librarian is confirmed to take it, so routes leave it out.
+- A Luddite's Guide to Caring for Your Demonic Pet is shown, but no hand-in is confirmed yet, so routes leave it out. It sits in a cage whose key only a mage can use.
+- The way up each zeppelin tower is learned when you ride, and passed on with walked paths if path sharing is on.
 - The Zephras Isle spots for Bewitchments and Glamours are unconfirmed and drawn faded.
 - Book names follow your game language. The rest of the add-on is in English.
 - TomTom is optional.

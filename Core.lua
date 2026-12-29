@@ -24,7 +24,7 @@ local DB_DEFAULTS = {
 	learn = true, sharePaths = true, followPins = true, useSPF = true, talkOverChat = true, minimapPath = true, talk = true, talkBubble = true, talkVoice = true,
 	characters = {},
 }
-local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {} }
+local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {}, waypoints = {} }
 
 local function ApplyDefaults(target, defaults)
 	for key, value in pairs(defaults) do
@@ -398,7 +398,10 @@ local function ItemTooltip(tooltip, data)
 		local list = ns.librarians[ns.faction]
 		if not ns.IsUsable(book) then
 			if book.faction then tooltip:AddLine("Only the " .. book.faction .. " can hand this in.", 1, 0.5, 0.5) end
-		elseif book.status then
+		elseif book.status == "unconfirmed" and list and not ns.IsRefused(book) then
+			-- The game data has a hand-in quest for it, but no player has reported one working.
+			tooltip:AddLine("Try " .. ns.TakenBy(book).name .. ". Nobody has confirmed this hand-in yet.", 1, 0.6, 0.2, true)
+		elseif book.status and not ns.IsRefused(book) then
 			tooltip:AddLine("No librarian is confirmed to take this one.", 1, 0.6, 0.2)
 		elseif ns.IsRefused(book) then
 			tooltip:AddLine(ns.TakenBy(book).name .. " didn't offer to take this one.", 1, 0.6, 0.2)
@@ -496,7 +499,15 @@ function ns.CreatePin(parent)
 	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
 	pin:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-		if self.librarian then
+		if self.waypoint then
+			local loc = self.waypoint
+			GameTooltip:SetText(loc.name, 1, 0.82, 0)
+			GameTooltip:AddLine(ns.ZoneName(loc.map) .. "  " .. ns.Coords(loc), 1, 1, 1)
+			local dist = ns.Distance(loc)
+			if dist then GameTooltip:AddLine(string.format("%d yards away", dist), 0.7, 0.7, 0.7) end
+			GameTooltip:AddLine("Click: guide me there   Right-click: remove", 0.4, 0.9, 0.4, true)
+			GameTooltip:Show()
+		elseif self.librarian then
 			GameTooltip:SetText(self.librarian.name, 1, 0.82, 0)
 			GameTooltip:AddLine(self.librarian.place, 1, 1, 1)
 			GameTooltip:AddLine("Hand in the books you are carrying here.", 0.4, 0.9, 0.4, true)
@@ -512,13 +523,20 @@ function ns.CreatePin(parent)
 	end)
 	pin:SetScript("OnLeave", function() GameTooltip:Hide() end)
 	pin:SetScript("OnClick", function(self, button)
-		if self.librarian then ns.SetWaypoint(self.librarian) else ns.PinClick(self.loc, button, self) end
+		if self.waypoint then
+			if button == "RightButton" then ns.RemoveWaypoint(self.waypoint) else ns.GoWaypoint(self.waypoint) end
+		elseif self.librarian then
+			ns.SetWaypoint(self.librarian)
+		else
+			ns.PinClick(self.loc, button, self)
+		end
 	end)
 	return pin
 end
 function ns.StylePin(pin, loc, helping, pinged)
 	local S, size = ns.S, pin:GetWidth()
-	pin.loc, pin.librarian = loc, nil
+	pin.loc, pin.librarian, pin.waypoint = loc, nil, nil
+	pin.icon:SetVertexColor(1, 1, 1)
 	-- Only a book you picked (Track, Navigate or Show on map) glows and comes to the top.
 	-- The rest stay plain, underneath other addons' icons.
 	local tracked = pinged or ns.IsSought(loc)
@@ -544,7 +562,8 @@ function ns.StylePin(pin, loc, helping, pinged)
 end
 function ns.StyleLibrarianPin(pin, npc)
 	local size = pin:GetWidth()
-	pin.librarian, pin.loc = npc, nil
+	pin.librarian, pin.loc, pin.waypoint = npc, nil, nil
+	pin.icon:SetVertexColor(1, 1, 1)
 	pin.glow:Hide()
 	if pin.level then pin:SetFrameLevel(pin.level) end
 	if not pin.alert then
@@ -574,6 +593,28 @@ function ns.StyleLibrarianPin(pin, npc)
 	pin.label:ClearAllPoints()
 	pin.label:SetPoint("TOP", pin, "BOTTOM", 0, -2)
 	pin.label:SetText(table.concat(names, "\n"))
+end
+-- A waypoint you typed with /waypoint: a gold dot with its number.
+function ns.StyleWaypointPin(pin, loc, number)
+	local size = pin:GetWidth()
+	pin.waypoint, pin.loc, pin.librarian = loc, nil, nil
+	local sought = ns.IsSought(loc)
+	pin.glow:SetSize(size * 1.8, size * 1.8)
+	pin.glow:SetShown(sought)
+	if pin.level then pin:SetFrameLevel(sought and pin.top or pin.level) end
+	if pin.alert then pin.alert:Hide() end
+	pin.icon:ClearAllPoints()
+	pin.icon:SetPoint("CENTER")
+	pin.icon:SetTexture("Interface\\AddOns\\LongOverdue\\Textures\\Dot")
+	pin.icon:SetTexCoord(0, 1, 0, 1)
+	pin.icon:SetSize(size * 0.5, size * 0.5)
+	pin.icon:SetVertexColor(1, 0.82, 0.25)
+	pin.icon:SetDesaturated(false)
+	pin:SetAlpha(1)
+	ns.S.Art(pin.border, "pin")
+	pin.label:ClearAllPoints()
+	pin.label:SetPoint("CENTER", pin, "BOTTOMRIGHT", -2, 3)
+	pin.label:SetText(number or "")
 end
 -- Returns show, helping
 function ns.PinState(book)
@@ -692,6 +733,7 @@ local HELP = {
 	"/overdue map  shows or hides all book pins",
 	"/overdue settings  opens the settings",
 	"/overdue reset  clears books you marked by hand and skipped route stops",
+	"/waypoint 61.4 22.4  puts a waypoint on the map (/waypoint help for more)",
 }
 local commands = {}
 function commands.route() ns.ToggleRoute() end
@@ -741,6 +783,9 @@ end
 SLASH_LONGOVERDUE1, SLASH_LONGOVERDUE2 = "/overdue", "/lo"
 SlashCmdList.LONGOVERDUE = function(input)
 	local word = strtrim(input or ""):lower()
+	-- /overdue way works even when another add-on has /waypoint
+	local first, rest = strtrim(input or ""):match("^(%S+)%s*(.-)$")
+	if first and (first:lower() == "way" or first:lower() == "waypoint") then return ns.WaypointCommand(rest) end
 	if word == "path" then return ns.Print(ns.PathReport()) end
 	if word == "" then
 		ns.ToggleWindow()

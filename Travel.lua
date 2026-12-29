@@ -43,6 +43,7 @@ local LINES = {
 	{ "southshore", "menethil_n", "boat", "Alliance", true },
 	{ "auber_loop", "southshore", "boat", "Alliance", true },
 }
+ns.LINES = LINES
 local RIDE = 2000 -- what waiting and riding is worth, in yards of travel
 local FLY, FLY_SPEED = 900, 0.4 -- a flight: the fuss of taking off, then this much of a yard per yard
 -- A flight is only suggested when it beats walking by a good margin. Once suggested it is kept
@@ -338,7 +339,8 @@ local function Plan(loc, noFlights, flying)
 	local goal = loc and Place(loc)
 	if not continent or not goal then return end
 	local map = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
-	local landing = ns.FlyingTo()
+	-- In the air or on board: plan from where you'll land.
+	local landing = ns.FlyingTo() or (ns.RidingTo and ns.RidingTo())
 	if landing then
 		continent, north, west = ns.WorldPos(landing)
 		map = landing.map

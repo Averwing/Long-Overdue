@@ -39,7 +39,8 @@ local function Spot(mapID, continent, north, west)
 	return OnMap(mapID, continent, north, west)
 end
 
--- The points along the way: { continent, north, west }, with .ride set where you board.
+-- The points along the way: { continent, north, west }, with .ride set where you board and
+-- .climb on the way up or down a zeppelin tower, where the walked-ground search isn't used.
 function ns.PathPoints()
 	local target = Target()
 	if not target then return end
@@ -59,14 +60,30 @@ function ns.PathPoints()
 		points[1].flight = true
 		Fly(ahead)
 	end
-	for _, leg in ipairs(ns.Journey(target) or {}) do
+	-- On board already: the rest of the ride first.
+	local riding, rideKind = ns.RidingTo()
+	if riding and not ahead then
+		local rc, rn, rw = ns.WorldPos(riding)
+		if rc then
+			points[1].ride = { kind = rideKind or "boat", dock = riding, to = riding }
+			points[#points + 1] = { rc, rn, rw }
+		end
+	end
+	for i, leg in ipairs(ns.Journey(target) or {}) do
 		if leg.kind == "flight" then
 			Fly(ns.FlightTrack(leg.dock.name, leg.to.name), leg.to.name)
 		else
 			local ac, an, aw = ns.WorldPos(leg.dock)
 			local bc, bn, bw = ns.WorldPos(leg.to)
+			if leg.kind == "zeppelin" then
+				-- At the tower already: straight on and up, not round and round its foot.
+				if i == 1 and ns.AtTower(leg.dock) then points[#points].climb = true end
+				for _, spot in ipairs(ns.TowerPoints(leg.dock, true) or {}) do points[#points + 1] = spot end
+			end
 			points[#points + 1] = { ac, an, aw, ride = leg }
-			points[#points + 1] = { bc, bn, bw }
+			local down = leg.kind == "zeppelin" and ns.TowerPoints(leg.to, false) or {}
+			points[#points + 1] = { bc, bn, bw, climb = #down > 0 or nil }
+			for _, spot in ipairs(down) do points[#points + 1] = spot end
 		end
 	end
 	points[#points + 1] = { c, n, w }
@@ -75,7 +92,7 @@ function ns.PathPoints()
 	for i, a in ipairs(points) do
 		full[#full + 1] = a
 		local b = points[i + 1]
-		if b and not a.ride and not a.flight and a[1] == b[1] then
+		if b and not a.ride and not a.flight and not a.climb and a[1] == b[1] then
 			local known = ns.WalkPath(a[1], a[2], a[3], b[2], b[3])
 			-- Nobody has walked this stretch: the dots can only say which way it is.
 			a.unknown = not known and (a[2] - b[2]) ^ 2 + (a[3] - b[3]) ^ 2 > 60 * 60 or nil
@@ -88,7 +105,7 @@ end
 -- Says why there is or isn't a path on the map you have open (/lo path).
 function ns.PathReport()
 	local target = Target()
-	if not ns.db.mapPins then return "Map path: off, because books on the map are turned off." end
+	if not ns.db.mapPins and not (target and target.waypoint) then return "Map path: off, because books on the map are turned off." end
 	if not target then return "Map path: nothing to draw to. Pick a book on the map, or walk near one." end
 	local name = target.book and ns.BookName(target.book) or target.name or "a spot"
 	if not ns.PlayerPos() then return "Map path to " .. name .. ": the game won't say where you are in here." end
@@ -203,7 +220,9 @@ local last -- the points drawn last, so zooming doesn't work the whole way out a
 
 function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 	local used, drawn, labels = 0, 0, 0
-	local points = ns.db.mapPins and mapID and (zooming and last or ns.PathPoints())
+	-- A waypoint you typed gets its path even with book pins switched off.
+	local going = ns.navigating and ns.navigating.waypoint
+	local points = (ns.db.mapPins or going) and mapID and (zooming and last or ns.PathPoints())
 	last = points
 	local stitched = ns.Stitched()
 	-- Dots are spaced by zoom steps, so they don't crawl along the path while you zoom.

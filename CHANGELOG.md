@@ -1,5 +1,36 @@
 # Long Overdue - Changelog
 
+## v1.1.5
+
+**Release name:** Long Overdue v1.1.5
+
+### New
+- `/waypoint 61.4 22.4` puts a waypoint on the map you're in. Add a zone and a name for somewhere else: `/waypoint Tirisfal Glades 61.4 22.4 Cage`.
+- Waypoints show on the world map and minimap as numbered gold dots. The arrow and the map path lead you there just as they do to a book, with flights, boats, zeppelins and tower climbs.
+- When you reach a waypoint it's removed, and the arrow moves on to the closest one left. `/waypoint list`, `go`, `remove` and `clear` look after the rest. Click a waypoint to head there, right-click to remove it.
+- Works with Pack Rat: once Pack Rat keeps waypoints too, typing `/waypoint` in either add-on puts it in one shared list, so you never see two pins for one spot.
+
+### Changed
+- If another add-on already uses `/waypoint`, Long Overdue leaves it alone. Type `/overdue way 61.4 22.4` instead.
+- The map path to a waypoint shows even with book pins switched off.
+
+## v1.1.4
+
+**Release name:** Long Overdue v1.1.4
+
+### New
+- Zeppelin towers: the arrow no longer walks you into the foot of the tower. It points at the right side of the tower, tells you which side your zeppelin leaves from, and stops pointing once only the climb is left.
+- The first time you ride a zeppelin, the add-on remembers how you walked up the tower, or down it after landing. After that the arrow and the map path lead you up that way, step by step, and tell you when you're on top.
+- While you're on a boat or zeppelin, the arrow says where you're going and waits until you land. The map path starts from where you'll land.
+
+### Changed
+- A Luddite's Guide to Caring for Your Demonic Pet has a fuller hint: the Lost Ones drop the Rusted Cage Key, but only a mage can use it, and other players sometimes loot the book through the bars. The pin moves to 61.4, 22.4.
+- Carrying that book, the item tooltip now suggests trying your librarian. The game data has a hand-in for it, but nobody has confirmed it works yet.
+
+### Fixed
+- Near a zeppelin tower, the map path no longer loops round the foot of the tower.
+- Walking about on a boat's deck is no longer learned as ground.
+
 ## v1.1.3
 
 **Release name:** Long Overdue v1.1.3

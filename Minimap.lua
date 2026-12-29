@@ -19,13 +19,17 @@ local function Refresh()
 	-- The librarian gets a "!" while you carry a book for them, whatever your level.
 	local npc = ns.IsCarrying() and ns.Librarian()
 	if npc and ns.WorldPos(npc) then active[#active + 1] = { loc = npc, librarian = true } end
+	for i, loc in ipairs(ns.WaypointLocs()) do active[#active + 1] = { loc = loc, waypoint = i } end
 	for i, entry in ipairs(active) do
 		if not pins[i] then
 			pins[i] = ns.CreatePin(Minimap)
 			pins[i].level, pins[i].top = Minimap:GetFrameLevel() + 3, Minimap:GetFrameLevel() + 20
 		end
 		pins[i]:SetSize(ns.db.minimapSize, ns.db.minimapSize)
-		if entry.librarian then
+		if entry.waypoint then
+			pins[i].level = pins[i].top
+			ns.StyleWaypointPin(pins[i], entry.loc, entry.waypoint)
+		elseif entry.librarian then
 			pins[i].level = pins[i].top
 			ns.StyleLibrarianPin(pins[i], entry.loc)
 			pins[i].label:SetText("") -- names don't fit on the minimap; point at it to read them

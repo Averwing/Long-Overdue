@@ -238,3 +238,12 @@ assert ns.PathPoints() is None, 'still leading somewhere'
 assert ns.Suggest().book.id!=first.id
 n=G.LongOverdueNavigator
 print('offer ok')
+
+# In the air with nowhere picked, the rest of the flight still draws.
+g=Game(level=60); ns=g.ns
+ns.navigating=None; ns.tracked=None; ns.db.navigator=False
+assert ns.PathPoints() is None
+p=ns.WorldPos(g.books[1].locs[1]); g.at((p[0],p[1],p[2]))
+ns.FlightAhead=g.l.eval('function() return { {%d,%f,%f}, {%d,%f,%f} } end'%(p[0],p[1]+100,p[2],p[0],p[1]+200,p[2]))
+pts=ns.PathPoints(); assert pts and len(list(pts.values()))==3 and pts[1].flight
+print('flight line ok')

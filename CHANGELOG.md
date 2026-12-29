@@ -13,6 +13,7 @@
 - The Skip and Stop buttons are gone. The X cancels.
 
 ### Fixed
+- Flight paths are drawn thicker, and the rest of your flight shows on the map and minimap while you're in the air, even with no destination.
 - The path on the world map is drawn again, above the map art, as a fight starts and ends.
 
 ## v1.1.5

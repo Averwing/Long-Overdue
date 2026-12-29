@@ -12,7 +12,7 @@ local STYLE = {
 	walk = { color = { 0.35, 1, 0.4 }, size = 10, gap = 14 },
 	boat = { color = { 0.3, 0.7, 1 }, size = 3.5, gap = 3 },
 	zeppelin = { color = { 0.82, 0.5, 1 }, size = 3.5, gap = 3 },
-	flight = { color = { 1, 0.6, 0.15 }, size = 3.5, gap = 3 },
+	flight = { color = { 1, 0.7, 0.1 }, size = 6, gap = 3 },
 }
 local PIECES = 40 -- straight pieces in one arc
 
@@ -43,7 +43,15 @@ end
 -- .climb on the way up or down a zeppelin tower, where the walked-ground search isn't used.
 function ns.PathPoints()
 	local target = Target()
-	if not target then return end
+	if not target then
+		-- Nowhere picked, but in the air: the rest of the flight still shows.
+		local ahead = ns.FlightAhead()
+		local continent, north, west = ns.PlayerPos()
+		if not ahead or #ahead == 0 or not continent then return end
+		local points = { { continent, north, west, flight = true } }
+		for i, spot in ipairs(ahead) do points[#points + 1] = { spot[1], spot[2], spot[3], flight = i < #ahead or nil } end
+		return points
+	end
 	local continent, north, west = ns.PlayerPos()
 	local c, n, w = ns.WorldPos(target)
 	if not continent or not c then return end
@@ -181,7 +189,7 @@ function ns.DrawMiniPath(points, facing)
 						mini.lines[drawn] = line
 					end
 					line:SetColorTexture(style.color[1], style.color[2], style.color[3])
-					line:SetThickness(2.5)
+					line:SetThickness(a.flight and 4 or 2.5)
 					line:SetStartPoint("CENTER", Minimap, (x1 + (x2 - x1) * from) * half, (y1 + (y2 - y1) * from) * half)
 					line:SetEndPoint("CENTER", Minimap, (x1 + (x2 - x1) * to) * half, (y1 + (y2 - y1) * to) * half)
 					line:Show()
@@ -222,7 +230,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 	local used, drawn, labels = 0, 0, 0
 	-- A waypoint you typed gets its path even with book pins switched off.
 	local going = ns.navigating and ns.navigating.waypoint
-	local points = (ns.db.mapPins or going) and mapID and (zooming and last or ns.PathPoints())
+	local points = (ns.db.mapPins or going or ns.FlyingTo()) and mapID and (zooming and last or ns.PathPoints())
 	last = points
 	local stitched = ns.Stitched()
 	-- Dots are spaced by zoom steps, so they don't crawl along the path while you zoom.

@@ -25,7 +25,7 @@ Books you have already turned in are picked up automatically. Visit your bank on
 | `/overdue talk` | Turn the talking books on or off |
 | `/overdue map` | Show or hide all pins |
 | `/overdue settings` | Open the settings |
-| `/overdue reset` | Clear books marked by hand and skipped stops |
+| `/overdue reset` | Clear books marked by hand |
 | `/waypoint 61.4 22.4` | Put a waypoint on the map you're in |
 | `/waypoint Tirisfal Glades 61.4 22.4 Cage` | Put a named waypoint in another zone |
 | `/waypoint list` | List your waypoints |
@@ -53,11 +53,12 @@ A sign says who to click for each book you're carrying, and the hand-in marker o
 Point at a library book in your bags or bank to see whether it's collected or turned in, and who to hand it in to. You can turn this off in the settings.
 
 ## The navigator
-It appears by itself within 300 yards of a book you need. The arrow is green when you face the book, amber when it's to your side and red when it's behind you. It points in a straight line, not along roads. When you arrive, it tells you where to look. At a zeppelin tower it points at the side your zeppelin leaves from, and once you have ridden that zeppelin it leads you up the tower the way you walked it. Drag it to move it, and right-click to dismiss it. You can change its range and size in the settings.
+It appears by itself within 300 yards of a book you need. After you find one it offers the next, from your zone first, and only leads you there if you click it. The arrow is green when you face the book, amber when it's to your side and red when it's behind you. It points in a straight line, not along roads. When you arrive, it tells you where to look. At a zeppelin tower it points at the side your zeppelin leaves from, and once you have ridden that zeppelin it leads you up the tower the way you walked it. Drag it to move it, and right-click to dismiss it. You can change its range and size in the settings.
 
 ## Good to know
 - The Liminal and the Arcane is hidden by default because players report it can't be found in Forever.
 - A Luddite's Guide to Caring for Your Demonic Pet is shown, but no hand-in is confirmed yet, so routes leave it out. It sits in a cage whose key only a mage can use.
+- Near a dock, a timer under the minimap counts down to the next zeppelin, boat or tram. It learns from departures, so it starts out not knowing. Click it as one leaves to teach it.
 - The way up each zeppelin tower is learned when you ride, and passed on with walked paths if path sharing is on.
 - The Zephras Isle spots for Bewitchments and Glamours are unconfirmed and drawn faded.
 - Book names follow your game language. The rest of the add-on is in English.

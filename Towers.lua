@@ -226,10 +226,11 @@ local function Watch(now)
 			landed = nil
 			for dock in pairs(progress) do progress[dock] = nil end
 			LearnClimb(key, still[1], still[2], still[3])
+			ns.Fire("DEPARTED", key)
 			ns.journeys = nil
 		end
 		still = nil
-	elseif speed > 0 then
+	elseif speed and speed > 0 then
 		still = nil
 		-- Walking again near a dock, a while after leaving: you've landed.
 		if ride and now - ride.at > 20 then

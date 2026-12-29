@@ -70,6 +70,7 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 	if wait > 0 or not ns.char then return end
 	wait = 0.5
 	Sign()
+	if ns.LibrarianPlates then ns.LibrarianPlates() end
 end)
 ns.DeskTicker = ticker
 
@@ -149,6 +150,38 @@ ns.On("UPDATE", function()
 	for unit in pairs(plates) do Mark(unit) end
 end)
 ns.Heads = heads
+
+-- The "!" needs a nameplate to sit on, and friendly ones are usually off. They're switched on
+-- while you stand by a librarian with a book for them, then put back the way you had them.
+local PLATES = { "nameplateShowFriends", "nameplateShowFriendlyNPCs" }
+local BY = 30 -- yards
+local function Plates()
+	if not (GetCVar and SetCVar) or InCombatLockdown() then return end
+	local near = false
+	local list = ns.faction and ns.librarians[ns.faction] or {}
+	for _, book in ipairs(ns.books) do
+		if ns.ToHandIn(book) and ns.IsUsable(book) then
+			local npc = ns.TakenBy(book)
+			local dist = npc and ns.Distance(npc)
+			if dist and dist <= BY then near = true end
+		end
+	end
+	if near and not ns.char.plates then
+		local before = {}
+		for _, name in ipairs(PLATES) do
+			local value = GetCVar(name)
+			if value and value ~= "1" then
+				before[name] = value
+				SetCVar(name, "1")
+			end
+		end
+		ns.char.plates = before
+	elseif not near and ns.char.plates then
+		for name, value in pairs(ns.char.plates) do SetCVar(name, value) end
+		ns.char.plates = nil
+	end
+end
+ns.LibrarianPlates = Plates
 
 local desk = CreateFrame("Frame")
 desk:RegisterEvent("GOSSIP_SHOW")

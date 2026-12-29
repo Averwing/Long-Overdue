@@ -211,3 +211,30 @@ stand(18); assert ns.Journey(there) is None              # walked on past the fl
 stand(11); assert ns.Journey(there) is None              # and it stays that way
 stand(18); assert ns.Journey(goal())[1].kind=='flight'   # a fresh pick still offers it
 print('no doubling back ok')
+
+# The timer learns the beat from departures, and says nothing sure until it has three.
+g=Game(level=60); ns=g.ns; l=g.l
+now=[1797900000]; g.g.GetServerTime=lambda: now[0]
+assert ns.NextDeparture('org_uc') is None
+for t in (now[0]-900, now[0]-600): assert ns.NoteDeparture('org_uc',t)
+left,sure=ns.NextDeparture('org_uc'); assert not sure, left
+assert ns.NoteDeparture('org_uc',now[0]-301+1)   # a second out, as real sightings are
+left,sure=ns.NextDeparture('org_uc'); assert sure and abs(left)<=5 or abs(left-300)<=5, left
+assert not ns.NoteDeparture('org_uc',now[0]-290)  # the same sailing seen twice
+now[0]+=100; left,sure=ns.NextDeparture('org_uc'); assert abs(left-200)<=5, left
+ns.HearDeparture('D;org_gg;%d'%now[0],'a'); ns.HearDeparture('D;nowhere;%d'%now[0],'b')
+assert ns.db.departs['org_gg'] and not ns.db.departs['nowhere']
+print('timer ok')
+
+# Finding the book you were led to ends the trip and only offers the next one.
+g=Game(level=60); ns=g.ns; l=g.l; G=g.g
+book=g.books[1]; p=ns.WorldPos(book.locs[1]); g.at((p[0],p[1]-50,p[2]))
+ns.ToggleRoute(True); g.tick(.5,4); assert ns.char.routeActive
+first=ns.route[1].book
+g.g.BAGS[first.id]=True; ns.Scan(); ns.Fire('FOUND',first); ns.Fire('UPDATE')
+assert not ns.char.routeActive and ns.navigating is None
+g.g.NOW+=5; g.tick(.5,4)
+assert ns.PathPoints() is None, 'still leading somewhere'
+assert ns.Suggest().book.id!=first.id
+n=G.LongOverdueNavigator
+print('offer ok')

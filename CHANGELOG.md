@@ -1,5 +1,20 @@
 # Long Overdue - Changelog
 
+## v1.1.6
+
+**Release name:** Long Overdue v1.1.6
+
+### New
+- A countdown to the next zeppelin, boat or tram under the minimap when you are near a dock. It learns from departures you and nearby players see, and gets closer the more it sees. Click it as one leaves to teach it, which is the only way for the tram.
+- Friendly nameplates switch on while you stand by your librarian with a book for them, so the "!" shows over their head, then go back the way you had them.
+
+### Changed
+- Finding a book no longer sends you on to the next one. The arrow offers one, from your zone first, and only leads you there if you click it.
+- The Skip and Stop buttons are gone. The X cancels.
+
+### Fixed
+- The path on the world map is drawn again, above the map art, as a fight starts and ends.
+
 ## v1.1.5
 
 **Release name:** Long Overdue v1.1.5

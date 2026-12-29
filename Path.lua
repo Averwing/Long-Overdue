@@ -116,8 +116,8 @@ function ns.PathReport()
 	for _, p in ipairs(points) do
 		if mapID and Spot(mapID, p[1], p[2], p[3]) then placed = placed + 1 end
 	end
-	return string.format("Map path to %s: %d points, %d fit on map %s, %d dots and %d lines made.",
-		name, #points, placed, tostring(mapID), #dots, #lines)
+	return string.format("Map path to %s: %d points, %d fit on map %s, %d dots and %d lines made%s.",
+		name, #points, placed, tostring(mapID), #dots, #lines, InCombatLockdown() and " (in combat)" or "")
 end
 
 -- A ride to another continent has one end this map can't hold. Which way it lies, as seen on

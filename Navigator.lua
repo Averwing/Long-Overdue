@@ -13,6 +13,9 @@ local target, mode     -- what it shows now, and why: "guide", "route" or "near"
 local snoozed = {}     -- books you waved away, until you leave the area
 local cheer, cheerEnds -- a book you just picked up
 local wanted = false   -- whether the navigator would be on screen if nothing else were
+local suggest, suggestEnds -- a book offered after a find; nothing leads there until you click
+local pending          -- a suggestion to make once the "Collected!" card is gone
+local OFFER = 60       -- seconds a suggestion stays up
 
 -- Ear Licker Services has its own compass. While it's up ours stays off the screen; navigation
 -- carries on underneath. Looked up each time, as that add-on may load later or not at all.
@@ -60,22 +63,51 @@ local function Choose()
 end
 ns.NavigatorTarget = Choose
 
+-- The next book to offer: one in the zone you're in if there is one, else the closest.
+function ns.Suggest()
+	local here = C_Map.GetBestMapForUnit and C_Map.GetBestMapForUnit("player")
+	local best, bestScore
+	for _, book in ipairs(ns.books) do
+		if ns.IsNeeded(book) and book.status ~= "unconfirmed" and (not ns.db.routeByLevel or book.level <= UnitLevel("player")) then
+			local loc, dist = ns.NearestLoc(book)
+			local score = (loc.map == here and 0 or dist and 1e6 or 2e6) + (dist or book.level)
+			if not bestScore or score < bestScore then best, bestScore = loc, score end
+		end
+	end
+	return best
+end
+
+-- Waves off every book in reach, so the next one over doesn't pop straight up.
+local function WaveOff()
+	for _, book in ipairs(ns.books) do
+		for _, loc in ipairs(book.locs) do
+			local dist = ns.Distance(loc)
+			if dist and dist <= ns.db.navRange * 1.15 then snoozed[book.id] = true end
+		end
+	end
+end
+
+local function Accept()
+	local loc = suggest
+	suggest = nil
+	if loc then
+		snoozed[loc.book.id] = nil
+		ns.SetWaypoint(loc)
+	end
+end
+
 -- Cancels navigation altogether: the arrow, the route and the path on the map.
 local function Dismiss()
 	if cheer then
 		-- Only the "Collected!" card was showing. Leave the next book or route alone.
 		cheer = nil
+	elseif mode == "suggest" then
+		suggest = nil
 	else
 		if mode == "route" then ns.ToggleRoute(false) end
 		guide, ns.navigating = nil, nil
 		if ns.tracked then ns.StopTracking() else ns.ClearGamePin() end
-		-- Wave off every book in reach, so the next one over doesn't pop straight up.
-		for _, book in ipairs(ns.books) do
-			for _, loc in ipairs(book.locs) do
-				local dist = ns.Distance(loc)
-				if dist and dist <= ns.db.navRange * 1.15 then snoozed[book.id] = true end
-			end
-		end
+		WaveOff()
 		ns.Fire("UPDATE")
 	end
 	nav.think = 0
@@ -95,7 +127,7 @@ local function Build()
 	local grip = CreateFrame("Button", nil, nav)
 	grip:SetSize(130, 98)
 	grip:SetPoint("TOP", 0, -4)
-	grip:RegisterForClicks("RightButtonUp")
+	grip:RegisterForClicks("LeftButtonUp", "RightButtonUp")
 	grip:RegisterForDrag("LeftButton")
 	grip:SetScript("OnDragStart", function() nav:StartMoving() end)
 	grip:SetScript("OnDragStop", function()
@@ -103,7 +135,9 @@ local function Build()
 		local point, _, relative, x, y = nav:GetPoint()
 		ns.db.navPos = { point, relative, x, y }
 	end)
-	grip:SetScript("OnClick", Dismiss)
+	grip:SetScript("OnClick", function(_, which)
+		if which == "RightButton" then Dismiss() elseif mode == "suggest" then Accept() end
+	end)
 	grip:SetScript("OnEnter", function(self)
 		GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
 		if target and target.book then
@@ -143,10 +177,6 @@ local function Build()
 	nav.line:SetPoint("TOP", banner, "BOTTOM", 0, -4)
 	nav.line:SetWidth(300)
 
-	nav.skip = S.Button(nav, "Skip", 58, 22, function() ns.SkipStop() end, "green", 13)
-	nav.skip:SetPoint("LEFT", banner, "RIGHT", 4, 11)
-	nav.stop = S.Button(nav, "Stop", 58, 22, function() ns.ToggleRoute(false) end, "green", 13)
-	nav.stop:SetPoint("LEFT", banner, "RIGHT", 4, -12)
 	nav.think = 0
 	nav.clock = 0
 end
@@ -191,9 +221,6 @@ local function NearLine(dist)
 end
 
 local function Paint()
-	local routing = mode == "route" and not cheer
-	nav.skip:SetShown(routing)
-	nav.stop:SetShown(routing)
 	nav:SetAlpha(cheer and math.max(0, math.min(1, (cheerEnds - GetTime()) / FADE)) or 1)
 	if cheer then
 		local turned, held = ns.Counts()
@@ -204,6 +231,14 @@ local function Paint()
 		return
 	end
 	local book = target.book
+	if mode == "suggest" then
+		ShowMascot(book, true)
+		SetTitle(ns.BookName(book))
+		local dist = ns.Distance(target)
+		nav.info:SetText(dist and string.format("%d yards  -  %s", dist, ns.ZoneName(target.map)) or ns.ZoneName(target.map))
+		nav.line:SetText("Want this one next? Click me. X for no.")
+		return
+	end
 	local pc, pn, pw = ns.PlayerPos()
 	local c, n, w = ns.WorldPos(target)
 	SetTitle(book and ns.BookName(book) or target.name)
@@ -292,8 +327,16 @@ end
 local function Think()
 	local was = target
 	target, mode = Choose()
-	nav.legs = target and ns.Journey(target)
 	if cheer and GetTime() > cheerEnds then cheer = nil end
+	if pending and not cheer then
+		pending = false
+		WaveOff()
+		suggest, suggestEnds = ns.Suggest(), GetTime() + OFFER
+		target, mode = Choose()
+	end
+	if suggest and (target or GetTime() > suggestEnds or ns.State(suggest.book) ~= "missing") then suggest = nil end
+	if suggest and not cheer and not pending then target, mode = suggest, "suggest" end
+	nav.legs = target and mode ~= "suggest" and ns.Journey(target) or nil
 	local show = ns.db.navigator and (target or cheer) and not (ns.db.navCombat and InCombatLockdown()) and true or false
 	if show and mode == "near" and target ~= was and not cheer and ns.db.navSound then
 		PlaySound(SOUNDKIT.IG_ABILITY_PAGE_TURN)
@@ -315,6 +358,19 @@ end
 
 ns.On("FOUND", function(book)
 	cheer, cheerEnds = book, GetTime() + CHEER
+	suggest = nil
+	-- Finding the book you were led to ends the trip: the next one is only offered.
+	-- A book picked up on the way somewhere else changes nothing.
+	if not (target and mode ~= "suggest" and target.book ~= book) then
+		pending = true
+		if ns.navigating and ns.navigating.book == book then
+			ns.navigating = nil
+			ns.ClearGamePin()
+		end
+		if guide and guide.book == book then guide = nil end
+		if ns.char.routeActive then ns.ToggleRoute(false) end
+		WaveOff()
+	end
 	if nav then nav.think = 0 end
 end)
 ns.On("LOGIN", function()

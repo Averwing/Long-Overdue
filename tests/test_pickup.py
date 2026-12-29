@@ -20,8 +20,11 @@ def step(g,t):
 g,n,b=loot(False); g.g.BAGS[b.id]=True; g.ns.Fire('FOUND',b); g.ns.Scan()
 step(g,.2); assert n.info._text=='Collected!' and n._a==1; step(g,2.05); assert n._shown and 0<n._a<1; step(g,.4); assert not n._shown; print('card gone at <2.7s')
 g,n,b=loot(True); g.g.BAGS[b.id]=True; g.ns.Fire('FOUND',b); g.ns.Scan(); step(g,.2); assert n.info._text=='Collected!'
-grip=[c for c in n._c.values() if c._s.OnClick][0]; grip._s.OnClick(grip); step(g,.2)
-assert n._shown and n._a==1 and n.name._text==g.books[39].name; print('dismiss leaves next book:',n.name._text)
-grip._s.OnClick(grip); step(g,.6); assert not n._shown
+grip=[c for c in n._c.values() if c._s.OnClick][0]; grip._s.OnClick(grip,'RightButton'); step(g,.6)
+# the next book is only offered: nothing leads there until you click
+assert n._shown and n._a==1 and n.name._text==g.books[39].name and 'Want this one' in n.line._text; print('next book offered:',n.name._text)
+assert g.ns.PathPoints() is None
+grip._s.OnClick(grip,'LeftButton'); step(g,.6); assert g.ns.PathPoints() is not None and 'Want' not in n.line._text
+grip._s.OnClick(grip,'RightButton'); step(g,.6); assert not n._shown
 g,n,b=loot(True); g.g.BAGS[b.id]=True; g.ns.Fire('FOUND',b); g.ns.Scan(); step(g,2.8); assert n._a==1 and n.name._text==g.books[39].name
 print('ok')

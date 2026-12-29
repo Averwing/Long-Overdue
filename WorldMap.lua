@@ -61,6 +61,7 @@ local function Draw(mapID, scale, zooming)
 	local stitched = ns.Stitched()
 	local art = stitched and OpenMapAPI.ArtTopLevel and OpenMapAPI.ArtTopLevel() or 0
 	layer:SetFrameLevel(math.max(BOOK_LAYER, art + 1))
+	pathLayer:SetFrameLevel(math.max(PATH_LEVEL, art + 3))
 	if ns.db.mapPins and mapID then
 		local canvas = WorldMapFrame:GetCanvas()
 		local info = C_Map.GetMapInfo(mapID)
@@ -145,6 +146,12 @@ local function Attach()
 		end)
 	end
 end
+
+-- Draw again as a fight starts or ends, so the path stays on the open map.
+local fight = CreateFrame("Frame")
+fight:RegisterEvent("PLAYER_REGEN_DISABLED")
+fight:RegisterEvent("PLAYER_REGEN_ENABLED")
+fight:SetScript("OnEvent", function() dirty = true end)
 
 ns.On("LOGIN", Attach)
 ns.On("ADDON", function(name)

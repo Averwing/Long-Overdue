@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.1.9
+
+**Release name:** Long Overdue v1.1.9
+
+### Changed
+- The flight line only shows when you have a waypoint, tracked book or route. Flights are still learned while you fly.
+
 ## v1.1.8
 
 **Release name:** Long Overdue v1.1.8

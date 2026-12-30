@@ -185,7 +185,7 @@ local function Row(i)
 end
 
 -- On a platform, a big sign says where this one goes.
-local ON = 25 -- yards; the two platforms of a tower are about 50 apart
+local ON = 45 -- yards; the closest platform wins, so the two of a tower don't get mixed up
 local sign
 local function Sign(lines, docks)
 	local dock = docks[1]
@@ -246,6 +246,6 @@ local ticker, wait = CreateFrame("Frame"), 0
 ticker:SetScript("OnUpdate", function(_, elapsed)
 	wait = wait - elapsed
 	if wait > 0 or not ns.char or not ns.LINES then return end
-	wait = 1
+	wait = 0.3
 	Update()
 end)

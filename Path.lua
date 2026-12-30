@@ -43,15 +43,8 @@ end
 -- .climb on the way up or down a zeppelin tower, where the walked-ground search isn't used.
 function ns.PathPoints()
 	local target = Target()
-	if not target then
-		-- Nowhere picked, but in the air: the rest of the flight still shows.
-		local ahead = ns.FlightAhead()
-		local continent, north, west = ns.PlayerPos()
-		if not ahead or #ahead == 0 or not continent then return end
-		local points = { { continent, north, west, flight = true } }
-		for i, spot in ipairs(ahead) do points[#points + 1] = { spot[1], spot[2], spot[3], flight = i < #ahead or nil } end
-		return points
-	end
+	-- Nowhere picked: nothing to draw, in the air or not. Flights are still learned.
+	if not target then return end
 	local continent, north, west = ns.PlayerPos()
 	local c, n, w = ns.WorldPos(target)
 	if not continent or not c then return end
@@ -230,7 +223,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 	local used, drawn, labels = 0, 0, 0
 	-- A waypoint you typed gets its path even with book pins switched off.
 	local going = ns.navigating and ns.navigating.waypoint
-	local points = (ns.db.mapPins or going or ns.FlyingTo()) and mapID and (zooming and last or ns.PathPoints())
+	local points = (ns.db.mapPins or going) and mapID and (zooming and last or ns.PathPoints())
 	last = points
 	local stitched = ns.Stitched()
 	-- Dots are spaced by zoom steps, so they don't crawl along the path while you zoom.

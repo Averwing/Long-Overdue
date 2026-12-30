@@ -233,3 +233,28 @@ function S.List(parent, rowHeight, visible, kind, build, fill)
 	thumb:SetScript("OnHide", function(self) self:SetScript("OnUpdate", nil) end)
 	return list
 end
+
+-- Lets a window be dragged by the handle (itself if none) and remembers where it was put.
+function ns.Movable(frame, key, handle)
+	handle = handle or frame
+	frame:SetMovable(true)
+	frame:SetClampedToScreen(true)
+	handle:EnableMouse(true)
+	handle:RegisterForDrag("LeftButton")
+	handle:SetScript("OnDragStart", function()
+		frame.dragging = true
+		frame:StartMoving()
+	end)
+	handle:SetScript("OnDragStop", function()
+		frame:StopMovingOrSizing()
+		frame.dragging = nil
+		local point, _, to, x, y = frame:GetPoint()
+		ns.db.spots = ns.db.spots or {}
+		ns.db.spots[key] = { point, to, x, y }
+	end)
+	local spot = ns.db.spots and ns.db.spots[key]
+	if spot then
+		frame:ClearAllPoints()
+		frame:SetPoint(spot[1], UIParent, spot[2], spot[3], spot[4])
+	end
+end

@@ -178,9 +178,11 @@ local function Row(i)
 		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
 		GameTooltip:SetText("Long Overdue", 1, 0.82, 0)
 		GameTooltip:AddLine("Click a line as that one leaves, to teach its timer.", 0.4, 0.9, 0.4, true)
+		GameTooltip:AddLine("Drag to move.", 0.7, 0.7, 0.7, true)
 		GameTooltip:Show()
 	end)
 	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	ns.Movable(box, "timer", row)
 	return row
 end
 
@@ -191,6 +193,7 @@ local ON = 45 -- yards; the closest platform wins, so the two of a tower don't g
 local WAIT, SHOWN = 1.5, 10 -- seconds standing before it comes up, and that it stays
 local sign, stopped
 local function Sign(lines, docks)
+	if sign and sign.dragging then return end -- stays up while you hold it
 	local speed = GetUnitSpeed and GetUnitSpeed("player")
 	if not ns.IsSecret(speed) and (speed or 0) > 0 then stopped = nil else stopped = stopped or GetTime() end
 	local dock = docks[1]
@@ -207,6 +210,7 @@ local function Sign(lines, docks)
 		sign.name:SetPoint("TOP", 0, -14)
 		sign.when = ns.S.Text(sign, 14, ns.S.INK, "card", "CENTER")
 		sign.when:SetPoint("TOP", sign.name, "BOTTOM", 0, -6)
+		ns.Movable(sign, "platform")
 	end
 	local title = dock.kind:sub(1, 1):upper() .. dock.kind:sub(2) .. " to " .. dock.to
 	local left, sure = ns.NextDeparture(dock.key)
@@ -221,6 +225,7 @@ end
 local function Update()
 	local lines, docks = ns.TimerLines()
 	shown = docks
+	if box and box.dragging then return end
 	Sign(lines, docks)
 	if #lines == 0 then
 		if box then box:Hide() end

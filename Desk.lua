@@ -46,6 +46,7 @@ local function Sign()
 			end
 		end
 	end
+	if sign and sign.dragging then return end
 	if #lines == 0 then
 		if sign then sign:Hide() end
 		return
@@ -57,6 +58,7 @@ local function Sign()
 		sign.text = ns.S.Text(sign, 15, ns.S.INK, "card", "CENTER")
 		sign.text:SetPoint("TOP", 0, -14)
 		sign.text:SetWidth(330)
+		ns.Movable(sign, "desk")
 		sign:Hide()
 	end
 	sign.text:SetText(table.concat(lines, "\n\n"))

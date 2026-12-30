@@ -4,6 +4,9 @@
 
 **Release name:** Long Overdue v1.1.8
 
+### New
+- Drag the platform sign, the departure timer and the librarian sign wherever you like. Each stays where you put it.
+
 ### Fixed
 - The platform sign no longer pops up while you climb a tower. It shows once you stop to wait.
 - The platform sign sits lower, so other add-ons' top-of-screen messages don't cover it.

@@ -186,10 +186,18 @@ end
 
 -- On a platform, a big sign says where this one goes.
 local ON = 45 -- yards; the closest platform wins, so the two of a tower don't get mixed up
-local sign
+-- The game doesn't say how high up you are, so the foot of a tower looks like the platform.
+-- The X is for that: the sign then stays away until you've left the tower.
+local LEFT = 80 -- yards
+local SHOWN = 15 -- seconds; the countdown stays under the minimap
+local sign, closed
+local since = {} -- when each dock's sign first came up, until you leave
 local function Sign(lines, docks)
 	local dock = docks[1]
-	if not dock or not dock.to or dock.far > ON then
+	if not dock or not dock.far or dock.far > LEFT then closed, since = nil, {} end
+	local near = dock and dock.to and dock.far <= ON
+	if near then since[dock.key] = since[dock.key] or GetTime() end
+	if closed or not near or GetTime() - since[dock.key] > SHOWN then
 		if sign then sign:Hide() end
 		return
 	end
@@ -201,6 +209,8 @@ local function Sign(lines, docks)
 		sign.name:SetPoint("TOP", 0, -14)
 		sign.when = ns.S.Text(sign, 14, ns.S.INK, "card", "CENTER")
 		sign.when:SetPoint("TOP", sign.name, "BOTTOM", 0, -6)
+		sign.close = ns.S.Button(sign, "X", 22, 22, function() closed = true sign:Hide() end, "green", 13)
+		sign.close:SetPoint("CENTER", sign, "TOPRIGHT", -2, -2)
 	end
 	local title = dock.kind:sub(1, 1):upper() .. dock.kind:sub(2) .. " to " .. dock.to
 	local left, sure = ns.NextDeparture(dock.key)

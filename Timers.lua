@@ -190,6 +190,9 @@ end
 -- The game doesn't say how high up you are, so the stairs look like the platform from here:
 -- the sign waits until you stop, as you do to wait for your ride.
 local ON = 45 -- yards; the closest platform wins, so the two of a tower don't get mixed up
+-- A zeppelin's two docks are some 50 to 60 yards apart with the tower between them, so a short
+-- reach leaves out the hills around and the foot of the tower.
+local ON_TOWER = 22
 local WAIT, SHOWN = 1.5, 10 -- seconds standing before it comes up, and that it stays
 local sign, stopped
 local function Sign(lines, docks)
@@ -198,7 +201,7 @@ local function Sign(lines, docks)
 	if not ns.IsSecret(speed) and (speed or 0) > 0 then stopped = nil else stopped = stopped or GetTime() end
 	local dock = docks[1]
 	local stood = stopped and GetTime() - stopped or 0
-	if not dock or not dock.to or dock.far > ON or stood < WAIT or stood > WAIT + SHOWN then
+	if not dock or not dock.to or dock.far > (dock.kind == "zeppelin" and ON_TOWER or ON) or stood < WAIT or stood > WAIT + SHOWN then
 		if sign then sign:Hide() end
 		return
 	end

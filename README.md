@@ -58,7 +58,7 @@ It appears by itself within 300 yards of a book you need. After you find one it 
 ## Good to know
 - The Liminal and the Arcane is hidden by default because players report it can't be found in Forever.
 - A Luddite's Guide to Caring for Your Demonic Pet is shown, but no hand-in is confirmed yet, so routes leave it out. It sits in a cage whose key only a mage can use.
-- Near a dock, a timer under the minimap counts down to the next zeppelin, boat or tram. It learns from departures, so it starts out not knowing. Click its line as one leaves to teach it. On a platform, a sign says where that one goes.
+- Near a dock, a timer under the minimap counts down to the next zeppelin, boat or tram. It learns from departures, so it starts out not knowing. Click its line as one leaves to teach it. Stop on a platform and a sign says where that one goes. You can drag the sign and the timer anywhere.
 - The way up each zeppelin tower is learned when you ride, and passed on with walked paths if path sharing is on.
 - The Zephras Isle spots for Bewitchments and Glamours are unconfirmed and drawn faded.
 - Book names follow your game language. The rest of the add-on is in English.

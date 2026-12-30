@@ -184,9 +184,38 @@ local function Row(i)
 	return row
 end
 
+-- On a platform, a big sign says where this one goes.
+local ON = 25 -- yards; the two platforms of a tower are about 50 apart
+local sign
+local function Sign(lines, docks)
+	local dock = docks[1]
+	if not dock or not dock.to or dock.far > ON then
+		if sign then sign:Hide() end
+		return
+	end
+	if not sign then
+		sign = ns.S.Nine(CreateFrame("Frame", "LongOverduePlatform", UIParent), "paper")
+		sign:SetFrameStrata("HIGH")
+		sign:SetPoint("TOP", UIParent, "TOP", 0, -150)
+		sign.name = ns.S.Text(sign, 20, ns.S.INK, "card", "CENTER")
+		sign.name:SetPoint("TOP", 0, -14)
+		sign.when = ns.S.Text(sign, 14, ns.S.INK, "card", "CENTER")
+		sign.when:SetPoint("TOP", sign.name, "BOTTOM", 0, -6)
+	end
+	local title = dock.kind:sub(1, 1):upper() .. dock.kind:sub(2) .. " to " .. dock.to
+	local left, sure = ns.NextDeparture(dock.key)
+	local when = left and string.format("Leaves in %s%d:%02d", sure and "" or "about ", math.floor(left / 60), math.floor(left % 60))
+		or "Departure time: still learning"
+	sign.name:SetText(title)
+	sign.when:SetText(when)
+	sign:SetSize(math.ceil(math.max(sign.name:GetStringWidth() or 0, sign.when:GetStringWidth() or 0)) + 48, 70)
+	sign:Show()
+end
+
 local function Update()
 	local lines, docks = ns.TimerLines()
 	shown = docks
+	Sign(lines, docks)
 	if #lines == 0 then
 		if box then box:Hide() end
 		return

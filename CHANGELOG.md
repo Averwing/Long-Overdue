@@ -4,6 +4,9 @@
 
 **Release name:** Long Overdue v1.1.7
 
+### New
+- Step onto a zeppelin or boat platform and a sign on your screen says where it goes, with the countdown.
+
 ### Fixed
 - Each timer line can be clicked on its own, so both zeppelins at a tower can be taught.
 - The timer text stays on screen when the minimap sits in a corner.

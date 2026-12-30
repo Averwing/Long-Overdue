@@ -6,6 +6,7 @@
 
 ### Fixed
 - The platform sign no longer pops up while you climb a tower. It shows once you stop to wait.
+- The platform sign sits lower, so other add-ons' top-of-screen messages don't cover it.
 
 ## v1.1.7
 

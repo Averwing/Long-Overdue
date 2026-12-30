@@ -202,7 +202,7 @@ local function Sign(lines, docks)
 	if not sign then
 		sign = ns.S.Nine(CreateFrame("Frame", "LongOverduePlatform", UIParent), "paper")
 		sign:SetFrameStrata("HIGH")
-		sign:SetPoint("TOP", UIParent, "TOP", 0, -150)
+		sign:SetPoint("TOP", UIParent, "TOP", 0, -260)
 		sign.name = ns.S.Text(sign, 20, ns.S.INK, "card", "CENTER")
 		sign.name:SetPoint("TOP", 0, -14)
 		sign.when = ns.S.Text(sign, 14, ns.S.INK, "card", "CENTER")

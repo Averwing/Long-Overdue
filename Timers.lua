@@ -162,7 +162,28 @@ function ns.TimerLines()
 	return lines, docks
 end
 
-local box, shown
+-- One button a line, so each dock can be taught on its own.
+local box, rows, shown = nil, {}, nil
+local function Row(i)
+	local row = CreateFrame("Button", nil, box)
+	row:SetPoint("TOP", box, "TOP", 0, -15 * (i - 1))
+	row.text = ns.S.Text(row, 12, ns.S.CREAM, "card", "CENTER", "OUTLINE")
+	row.text:SetPoint("CENTER")
+	row:RegisterForClicks("LeftButtonUp")
+	-- For what can't be seen (the tram, or a ship you aren't on): click as it leaves.
+	row:SetScript("OnClick", function()
+		if shown[i] then Saw(shown[i].key) end
+	end)
+	row:SetScript("OnEnter", function(self)
+		GameTooltip:SetOwner(self, "ANCHOR_LEFT")
+		GameTooltip:SetText("Long Overdue", 1, 0.82, 0)
+		GameTooltip:AddLine("Click a line as that one leaves, to teach its timer.", 0.4, 0.9, 0.4, true)
+		GameTooltip:Show()
+	end)
+	row:SetScript("OnLeave", function() GameTooltip:Hide() end)
+	return row
+end
+
 local function Update()
 	local lines, docks = ns.TimerLines()
 	shown = docks
@@ -171,25 +192,24 @@ local function Update()
 		return
 	end
 	if not box then
-		box = CreateFrame("Button", "LongOverdueTimer", UIParent)
+		box = CreateFrame("Frame", "LongOverdueTimer", UIParent)
 		box:SetPoint("TOP", Minimap, "BOTTOM", 0, -26) -- under where coordinates usually sit
-		box.text = ns.S.Text(box, 12, ns.S.CREAM, "card", "CENTER", "OUTLINE")
-		box.text:SetPoint("TOP")
-		box:RegisterForClicks("LeftButtonUp")
-		-- For what can't be seen (the tram, or a ship you aren't on): click as it leaves.
-		box:SetScript("OnClick", function()
-			if shown[1] then Saw(shown[1].key) end
-		end)
-		box:SetScript("OnEnter", function(self)
-			GameTooltip:SetOwner(self, "ANCHOR_LEFT")
-			GameTooltip:SetText("Long Overdue", 1, 0.82, 0)
-			GameTooltip:AddLine("Click as the top one leaves, to teach the timer.", 0.4, 0.9, 0.4, true)
-			GameTooltip:Show()
-		end)
-		box:SetScript("OnLeave", function() GameTooltip:Hide() end)
+		box:SetClampedToScreen(true) -- a minimap in the corner would push the words off
 	end
-	box.text:SetText(table.concat(lines, "\n"))
-	box:SetSize(260, 15 * #lines)
+	local widest = 0
+	for i = 1, math.max(#lines, #rows) do
+		rows[i] = rows[i] or Row(i)
+		if lines[i] then
+			rows[i].text:SetText(lines[i])
+			local width = math.ceil(rows[i].text:GetStringWidth() or 0) + 8
+			rows[i]:SetSize(width, 15)
+			widest = math.max(widest, width)
+			rows[i]:Show()
+		else
+			rows[i]:Hide()
+		end
+	end
+	box:SetSize(math.max(widest, 1), 15 * #lines)
 	box:Show()
 end
 

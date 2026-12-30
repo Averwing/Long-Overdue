@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.1.7
+
+**Release name:** Long Overdue v1.1.7
+
+### Fixed
+- Each timer line can be clicked on its own, so both zeppelins at a tower can be taught.
+- The timer text stays on screen when the minimap sits in a corner.
+
 ## v1.1.6
 
 **Release name:** Long Overdue v1.1.6

@@ -185,19 +185,17 @@ local function Row(i)
 end
 
 -- On a platform, a big sign says where this one goes.
+-- The game doesn't say how high up you are, so the stairs look like the platform from here:
+-- the sign waits until you stop, as you do to wait for your ride.
 local ON = 45 -- yards; the closest platform wins, so the two of a tower don't get mixed up
--- The game doesn't say how high up you are, so the foot of a tower looks like the platform:
--- the sign is only up briefly, once until you've left.
-local LEFT = 80 -- yards
-local SHOWN = 10 -- seconds; the countdown stays under the minimap
-local sign
-local since = {} -- when each dock's sign first came up, until you leave
+local WAIT, SHOWN = 1.5, 10 -- seconds standing before it comes up, and that it stays
+local sign, stopped
 local function Sign(lines, docks)
+	local speed = GetUnitSpeed and GetUnitSpeed("player")
+	if not ns.IsSecret(speed) and (speed or 0) > 0 then stopped = nil else stopped = stopped or GetTime() end
 	local dock = docks[1]
-	if not dock or not dock.far or dock.far > LEFT then since = {} end
-	local near = dock and dock.to and dock.far <= ON
-	if near then since[dock.key] = since[dock.key] or GetTime() end
-	if not near or GetTime() - since[dock.key] > SHOWN then
+	local stood = stopped and GetTime() - stopped or 0
+	if not dock or not dock.to or dock.far > ON or stood < WAIT or stood > WAIT + SHOWN then
 		if sign then sign:Hide() end
 		return
 	end

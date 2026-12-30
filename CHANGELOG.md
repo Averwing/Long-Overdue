@@ -1,5 +1,12 @@
 # Long Overdue - Changelog
 
+## v1.1.8
+
+**Release name:** Long Overdue v1.1.8
+
+### Fixed
+- The platform sign no longer pops up while you climb a tower. It shows once you stop to wait.
+
 ## v1.1.7
 
 **Release name:** Long Overdue v1.1.7

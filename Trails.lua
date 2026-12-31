@@ -130,6 +130,43 @@ function ns.BorrowTrails()
 	end
 end
 
+-- Pay Dirt hands out trails its players really walked: { continent = 1, { north, west }, ... } in
+-- yards. They are only read. A gap longer than STEP isn't walking, so the trail breaks there.
+function ns.BorrowPayDirt()
+	local api = type(PayDirtAPI) == "table" and PayDirtAPI
+	if not ns.db.learn or not api or type(api.WalkedTrails) ~= "function" then return end
+	local ran, trails = pcall(api.WalkedTrails)
+	if not ran or type(trails) ~= "table" then return end
+	for _, trail in ipairs(trails) do
+		local continent = type(trail) == "table" and trail.continent
+		if continent == 0 or continent == 1 then
+			local pn, pw
+			for _, spot in ipairs(trail) do
+				local n, w
+				if type(spot) == "table" then n, w = spot[1], spot[2] end
+				if type(n) ~= "number" or type(w) ~= "number" or not (math.abs(n) < 40000 and math.abs(w) < 40000) then
+					pn, pw = nil, nil
+				else
+					local far = pn and math.sqrt((n - pn) ^ 2 + (w - pw) ^ 2)
+					if far and far <= STEP then
+						-- In short steps, so every square passed through is linked to the next.
+						local steps, was = math.max(1, math.ceil(far / 10)), Key(pn, pw)
+						for i = 1, steps do
+							local key = Key(pn + (n - pn) * i / steps, pw + (w - pw) * i / steps)
+							if key ~= was then
+								if ns.db.trails and ns.db.trails.size >= MOST - KEPT_FOR_YOU then return end
+								Link(continent, was, key)
+								was = key
+							end
+						end
+					end
+					pn, pw = n, w
+				end
+			end
+		end
+	end
+end
+
 function ns.HearPack(text, sender)
 	if not ns.db.learn or not ns.db.sharePaths or #text > 255 then return end
 	local continent, list = text:match("^1;(%d+);([%d%.,]+)$")
@@ -212,6 +249,7 @@ end
 
 ns.On("LOGIN", function()
 	ns.BorrowTrails()
+	ns.BorrowPayDirt()
 	C_ChatInfo.RegisterAddonMessagePrefix(PREFIX)
 	C_ChatInfo.RegisterAddonMessagePrefix(PACK)
 	local ear = CreateFrame("Frame")

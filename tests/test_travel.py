@@ -247,3 +247,21 @@ p=ns.WorldPos(g.books[1].locs[1]); g.at((p[0],p[1],p[2]))
 ns.FlightAhead=g.l.eval('function() return { {%d,%f,%f}, {%d,%f,%f} } end'%(p[0],p[1]+100,p[2],p[0],p[1]+200,p[2]))
 assert ns.PathPoints() is None
 print('flight line ok')
+
+# Pay Dirt's walked trails are added to the learned ground; missing or broken ones do no harm.
+g=Game(level=60); ns=g.ns; l=g.l
+ns.db.trails=None; ns.BorrowPayDirt(); assert ns.db.trails is None
+for bad in ('{}','{WalkedTrails=5}','{WalkedTrails=function() error("x") end}','{WalkedTrails=function() return nil end}',
+    '{WalkedTrails=function() return {1,{},{continent=5,{0,0},{50,0}},{continent=1,{0,0},"x",{0/0,1},{50,0}},{continent=1,{0,0},{900,0}}} end}'):
+    l.execute('PayDirtAPI='+bad); ns.BorrowPayDirt(); assert ns.db.trails is None, bad
+l.execute("""T={{continent=1,{1000,2000},{1090,2000},{1090,2090},{1180,2090},{1180,2300},{1270,2300}}}
+PayDirtAPI={WalkedTrails=function() return T end}""")
+assert ns.WalkPath(1,1000,2000,1180,2090) is None
+ns.BorrowPayDirt(); size=ns.db.trails.size; assert size>=6, size
+assert ns.WalkPath(1,1000,2000,1180,2090) is not None
+ns.BorrowPayDirt(); assert ns.db.trails.size==size, 'the same trail counted twice'
+assert l.eval('#T[1]==6 and T[1].continent==1')          # only read
+assert ns.WalkPath(1,1000,2000,1270,2300) is None         # the 210-yard gap isn't bridged
+ns.db.trails=None; ns.db.learn=False; ns.BorrowPayDirt(); assert ns.db.trails is None
+ns.db.learn=True; ns.Fire('LOGIN'); assert ns.db.trails.size==size, 'read at login'
+print('pay dirt ok')

@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.2.2
+
+**Release name:** Long Overdue v1.2.2
+
+### Changed
+- New voices for 36 of the 40 books. They sound more natural and less robotic. Cog, Step Three, Bosun and Trek keep the voices they had, because those were livelier.
+- The books' lines are rewritten to sound more like real talk, and all of them are recorded again.
+
 ## v1.2.1
 
 **Release name:** Long Overdue v1.2.1

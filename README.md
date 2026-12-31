@@ -69,7 +69,7 @@ All code and artwork is original. Fonts: Almendra (SIL Open Font License) and Sp
 
 ## Voices
 
-The book voices are computer-made with [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
+The book voices are computer-made with [Pocket TTS](https://huggingface.co/kyutai/pocket-tts) by Kyutai (CC BY 4.0) and [Kokoro](https://huggingface.co/hexgrad/Kokoro-82M) (Apache 2.0).
 
 ## Support
 

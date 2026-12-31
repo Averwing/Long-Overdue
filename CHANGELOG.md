@@ -1,5 +1,15 @@
 # Long Overdue - Changelog
 
+## v1.2.0
+
+**Release name:** Long Overdue v1.2.0
+
+### New
+- If you use Pay Dirt (1.0.5 or later), Long Overdue learns from the trails walked there, so walking paths get better.
+
+### Fixed
+- The zeppelin sign only comes up close to the platform, not on the hills around the tower.
+
 ## v1.1.9
 
 **Release name:** Long Overdue v1.1.9

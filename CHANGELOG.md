@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.2.1
+
+**Release name:** Long Overdue v1.2.1
+
+### New
+- Books you've handed in sometimes say hello from the shelf as you walk by the library in Stormwind or Undercity. A speech bubble shows who's talking, and all 40 books have a new line.
+- It happens about one visit in four, then stays quiet for at least ten minutes. To turn it off, untick "Library books say hello" in the voice drop-down or Settings.
+
 ## v1.2.0
 
 **Release name:** Long Overdue v1.2.0

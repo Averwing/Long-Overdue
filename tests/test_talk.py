@@ -9,7 +9,7 @@ played = lambda: [g.g.PLAYED[i] for i in range(1, len(g.g.PLAYED) + 1)]
 assert len(list(ns.voices.keys())) == 40
 for i in range(1, 41):
     b = ns.books[i]
-    for tag in ('1', '2', 'done'):
+    for tag in ('1', '2', 'done', 'shelf'):
         assert os.path.getsize(f'../Sounds/{b.id}_{tag}.ogg') > 3000
 
 def step(seconds):
@@ -98,3 +98,26 @@ ns.Heads._s.OnEvent(ns.Heads,'NAME_PLATE_UNIT_ADDED','nameplate1')
 assert g.g.PLATE.loMark.shown
 g.g.BAGS[book.id]=None; ns.Scan(); assert not g.g.PLATE.loMark.shown
 print('head mark ok')
+
+# Walking by the library: now and then one of the books you returned says something.
+g=Game(level=60); l=g.l; ns=g.ns; ns.faction='Horde'
+l.execute("""PLAYED={} PlaySoundFile=function(p) PLAYED[#PLAYED+1]=p return true,#PLAYED end StopSound=function() end
+ROLL=1 math.random=function(n) return n==4 and ROLL or n end""")
+p=ns.WorldPos(ns.librarians['Horde'][1])
+def away(): g.at((p[0],p[1]-200,p[2])); step(1)
+def by(): g.at((p[0],p[1]-10,p[2])); step(2)
+count=lambda: l.eval('#PLAYED')
+def turn(b): ns.turned[b.quest]=True
+away(); by(); assert count()==0, 'nothing handed in yet'
+one,two=ns.books[1],ns.books[2]; turn(one); turn(two)
+l.execute('ROLL=2'); away(); by(); assert count()==0, 'not every time'
+l.execute('ROLL=1'); step(5); assert count()==0, 'one roll a visit'
+away(); by(); assert count()==1 and l.eval('PLAYED[1]').endswith('_shelf.ogg')
+b=g.g.LongOverdueBubble; assert b._shown and 'on the shelf' in b.name._text
+first=l.eval('PLAYED[1]')
+step(20); away(); by(); assert count()==1, 'rests a while'
+g.g.NOW+=700; away(); by(); assert count()==2 and l.eval('PLAYED[2]')!=first, 'not the same book twice'
+g.g.NOW+=700; step(10); ns.ToggleShelf(); away(); by(); assert count()==2, 'switched off'
+ns.ToggleShelf(); g.g.BAGS[ns.books[3].id]=True; ns.Scan(); away(); by(); assert count()==2, 'not with a book to hand in'
+g.g.BAGS[ns.books[3].id]=None; ns.Scan(); away(); by(); assert count()==3
+print('shelf ok')

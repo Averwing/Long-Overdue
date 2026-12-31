@@ -5,6 +5,11 @@ local NEAR, FAR = 30, 60 -- yards: a book speaks up at NEAR, and again only afte
 local GAP = 1            -- seconds of quiet between two books
 local PATH = "Interface\\AddOns\\" .. ADDON .. "\\Sounds\\"
 
+-- At the library where you hand books in, one you've already returned sometimes calls from the shelf.
+local SHELF, SHELF_FAR = 25, 60 -- yards: you've walked by at SHELF, and it's a new visit after SHELF_FAR
+local CHANCE = 4                -- one visit in this many
+local REST = 600                -- seconds before a shelf speaks again
+
 local queue = {}
 local said, turn = {}, {}
 local quietUntil, endsAt, playing = 0, 0, nil
@@ -55,7 +60,7 @@ local function Play(item)
 	if not bubble then Build() end
 	local mascot, _, index = ns.Mascot(item.book)
 	ns.S.Mascot(bubble.mascot, index)
-	bubble.name:SetText(mascot .. "  -  " .. ns.BookName(item.book))
+	bubble.name:SetText(mascot .. "  -  " .. (item.kind == "shelf" and "on the shelf" or ns.BookName(item.book)))
 	bubble.words:SetText(item.words)
 	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
 	bubble:SetShown(ns.db.talkBubble)
@@ -66,11 +71,12 @@ local function Play(item)
 	playing, endsAt = item, GetTime() + item.length + 0.4
 end
 
--- kind: "near" or "done"
+-- kind: "near", "done" or "shelf"
 function ns.Say(book, kind)
 	local voice = ns.voices[book.id]
 	if not ns.db or not ns.db.talk or not voice then return end
 	local line, tag = voice.done, "done"
+	if kind == "shelf" then line, tag = voice.shelf, "shelf" end
 	if kind == "near" then
 		turn[book.id] = (turn[book.id] or 0) % #voice.near + 1
 		line, tag = voice.near[turn[book.id]], tostring(turn[book.id])
@@ -78,8 +84,39 @@ function ns.Say(book, kind)
 	queue[#queue + 1] = { book = book, kind = kind, tag = tag, words = line[1], length = line[2] }
 end
 
+-- How far the library is: the closest of your faction's librarians, or nil from another continent.
+local function ToShelf()
+	local best
+	for _, npc in ipairs(ns.librarians[ns.faction] or {}) do
+		local dist = ns.Distance(npc)
+		if dist and (not best or dist < best) then best = dist end
+	end
+	return best
+end
+
+local visiting, restUntil, spoke = false, 0, nil
+local function Shelf()
+	local dist = ToShelf()
+	if not dist or dist > SHELF_FAR then visiting = false return end
+	if visiting or dist > SHELF then return end
+	visiting = true
+	if not ns.db.talkShelf or GetTime() < restUntil or playing or queue[1] or InCombatLockdown() or ns.Flying()
+		or math.random(CHANCE) > 1 then return end
+	local home = {}
+	for _, book in ipairs(ns.books) do
+		-- With a book to hand in, you're here on business.
+		if ns.ToHandIn(book) and ns.IsUsable(book) then return end
+		if ns.State(book) == "turned" and ns.voices[book.id] and book ~= spoke then home[#home + 1] = book end
+	end
+	if #home == 0 then return end
+	spoke = home[math.random(#home)]
+	restUntil = GetTime() + REST
+	ns.Say(spoke, "shelf")
+end
+
 -- A book that has wandered out of reach, or been picked up, has nothing left to call out about.
 local function StillWanted(item)
+	if item.kind == "shelf" then return ns.db.talkShelf and (ToShelf() or math.huge) <= SHELF_FAR end
 	if item.kind ~= "near" then return true end
 	if not ns.IsNeeded(item.book) then return false end
 	local _, dist = ns.NearestLoc(item.book)
@@ -151,7 +188,10 @@ ticker:SetScript("OnUpdate", function(_, elapsed)
 	wait = wait - elapsed
 	if wait > 0 or not ns.char then return end
 	wait = 0.25
-	if ns.db.talk then Look() end
+	if ns.db.talk then
+		Look()
+		Shelf()
+	end
 	Advance()
 end)
 ns.TalkTicker = ticker
@@ -200,6 +240,16 @@ function ns.ToggleTalk(key)
 	-- While it is off both stay set, so turning it on again from Settings brings back both.
 	ns.db.talkBubble = not ns.db.talk or bubbles or false
 	ns.db.talkVoice = not ns.db.talk or voices or false
+	ns.Fire("SETTINGS")
+end
+
+-- With talking books off there is nobody to say hello, so ticking this one turns them on.
+function ns.ToggleShelf()
+	if ns.db.talk then
+		ns.db.talkShelf = not ns.db.talkShelf
+	else
+		ns.db.talk, ns.db.talkShelf = true, true
+	end
 	ns.Fire("SETTINGS")
 end
 

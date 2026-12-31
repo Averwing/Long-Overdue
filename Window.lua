@@ -791,6 +791,7 @@ local function BuildWindow()
 				function() ns.ToggleTalk("talkBubble") end)
 			root:CreateCheckbox("Book voices", function() return ns.TalkShows("talkVoice") end,
 				function() ns.ToggleTalk("talkVoice") end)
+			root:CreateCheckbox("Library books say hello", function() return ns.TalkShows("talkShelf") end, ns.ToggleShelf)
 		end)
 	end)
 	window.talk:SetPoint("RIGHT", window.settings, "LEFT", -4, 0)

@@ -47,6 +47,7 @@ local CAST = {
 ns.LUMEN = #CAST -- the reading lamp who looks after the library
 
 function ns.Mascot(book)
-	local who = CAST[book and book.index or ns.LUMEN]
-	return who[1], who[2], book and book.index or ns.LUMEN
+	local index = book and book.index or ns.LUMEN
+	local who = CAST[index]
+	return who[1], ns.HolidayLine(index) or who[2], index
 end

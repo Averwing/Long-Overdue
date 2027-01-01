@@ -21,7 +21,7 @@ local DB_DEFAULTS = {
 	mapSize = 24, minimapSize = 18, useTomTom = true, routeByLevel = true,
 	minimapButton = true, minimapAngle = 215, professionsButton = true,
 	mascotPins = true, navigator = true, navRange = 300, navScale = 100, navSound = true, navCombat = true, gamePin = false, itemTooltip = true,
-	learn = true, sharePaths = true, followPins = true, useSPF = true, talkOverChat = true, minimapPath = true, talk = true, talkBubble = true, talkVoice = true, talkShelf = true,
+	learn = true, sharePaths = true, followPins = true, useSPF = true, talkOverChat = true, minimapPath = true, talk = true, talkBubble = true, talkVoice = true, talkShelf = true, holidays = true,
 	characters = {},
 }
 local CHAR_DEFAULTS = { marked = {}, favorites = {}, bank = {}, found = {}, handed = {}, collapsed = {}, filters = {}, skipped = {}, refused = {}, waypoints = {} }
@@ -552,6 +552,7 @@ function ns.StylePin(pin, loc, helping, pinged)
 		S.Mascot(pin.icon, loc.book.index)
 		pin.icon:SetSize(size * 0.9, size * 0.9)
 	else
+		S.Unmascot(pin.icon)
 		pin.icon:SetTexture(ns.BookIcon(loc.book))
 		pin.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
 		pin.icon:SetSize(size * 0.58, size * 0.58)
@@ -605,6 +606,7 @@ function ns.StyleWaypointPin(pin, loc, number)
 	if pin.alert then pin.alert:Hide() end
 	pin.icon:ClearAllPoints()
 	pin.icon:SetPoint("CENTER")
+	ns.S.Unmascot(pin.icon)
 	pin.icon:SetTexture("Interface\\AddOns\\LongOverdue\\Textures\\Dot")
 	pin.icon:SetTexCoord(0, 1, 0, 1)
 	pin.icon:SetSize(size * 0.5, size * 0.5)
@@ -731,6 +733,7 @@ local HELP = {
 	"/overdue nav  turns the navigator on or off",
 	"/overdue talk  turns the talking books on or off",
 	"/overdue map  shows or hides all book pins",
+	"/overdue holiday  tries on the holiday costumes",
 	"/overdue settings  opens the settings",
 	"/overdue reset  clears books you marked by hand and skipped route stops",
 	"/waypoint 61.4 22.4  puts a waypoint on the map (/waypoint help for more)",
@@ -786,6 +789,7 @@ SlashCmdList.LONGOVERDUE = function(input)
 	-- /overdue way works even when another add-on has /waypoint
 	local first, rest = strtrim(input or ""):match("^(%S+)%s*(.-)$")
 	if first and (first:lower() == "way" or first:lower() == "waypoint") then return ns.WaypointCommand(rest) end
+	if first and (first:lower() == "holiday" or first:lower() == "holidays") then return ns.HolidayCommand(rest) end
 	if word == "path" then return ns.Print(ns.PathReport()) end
 	if word == "" then
 		ns.ToggleWindow()

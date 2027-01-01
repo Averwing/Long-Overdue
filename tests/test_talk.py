@@ -26,12 +26,21 @@ step(ns.voices[a.id].done[2] + 2.5)
 assert len(played()) == 2                               # then the next
 step(20)
 hear('CHAT_MSG_MONSTER_SAY', 'Halt! ' * 10); ns.Say(c, 'done'); step(2)
-assert len(played()) == 2                               # waits while someone is talking
-step(6); assert len(played()) == 3
-hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); assert not g.g.LongOverdueBubble._shown
-step(6); assert len(played()) == 4 and played()[3] == played()[2]   # says it again afterwards
-step(20)
-ns.db.talk = False; ns.Say(a, 'done'); step(3); assert len(played()) == 4
+B = g.g.LongOverdueBubble
+assert len(played()) == 2 and B._shown                  # someone is talking: only the words
+step(20); assert len(played()) == 2 and not B._shown    # and it isn't said afterwards
+l.execute('CUT=0 StopSound=function() CUT=CUT+1 end')
+ns.Say(c, 'done'); ns.Say(c, 'done'); step(1); ns.Say(c, 'done'); assert len(played()) == 3
+hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); assert B._shown and g.g.CUT == 1   # cut off: the words stay
+step(30); assert len(played()) == 3 and not B._shown and g.g.CUT == 1      # once only
+hear('QUEST_COMPLETE'); ns.Say(c, 'done'); step(1); assert len(played()) == 3 and not B._shown
+step(3); assert len(played()) == 4                      # a greeting is only waited for
+step(20); ns.db.talkBubble = False
+hear('CHAT_MSG_MONSTER_SAY', 'Hi'); ns.Say(a, 'done'); step(2); assert len(played()) == 4
+step(4); assert len(played()) == 5                      # no bubbles: the voice waits
+hear('CHAT_MSG_MONSTER_SAY', 'Hi'); step(20); assert len(played()) == 5
+ns.db.talkBubble = True
+ns.db.talk = False; ns.Say(a, 'done'); step(3); assert len(played()) == 5
 print('talk ok')
 
 # the librarians
@@ -71,17 +80,17 @@ ns.ToggleTalk('talkVoice'); assert ns.db.talk and ns.db.talkVoice and not ns.db.
 n=len(played()); ns.Say(a,'done'); step(8); assert len(played())==n+1 and not g.g.LongOverdueBubble._shown
 print('checkmarks ok')
 
-# Books wait for Spoken, and cut off chat read aloud while they talk.
+# Books only show their words while Spoken reads, and cut off chat read aloud while they talk.
 g=Game(level=60); l=g.l; ns=g.ns
 l.execute("""PLAYS=0 STOPS=0 BUSY=false
 PlaySoundFile=function() PLAYS=PLAYS+1 return true,PLAYS end StopSound=function() end
 C_VoiceChat={StopSpeakingText=function() STOPS=STOPS+1 end}
 Spoken={IsPlaying=function(self) return BUSY end}""")
 a=ns.books[1]
-l.execute('BUSY=true'); ns.Say(a,'done'); step(5); assert g.g.PLAYS==0 and g.g.STOPS==0
-l.execute('BUSY=false'); step(3); assert g.g.PLAYS==1 and g.g.STOPS>0
-l.execute('BUSY=true'); step(1); assert not g.g.LongOverdueBubble._shown
-l.execute('BUSY=false'); step(3); assert g.g.PLAYS==2, 'said again'
+l.execute('BUSY=true'); ns.Say(a,'done'); step(2); assert g.g.PLAYS==0 and g.g.STOPS==0 and g.g.LongOverdueBubble._shown
+l.execute('BUSY=false'); step(20); assert g.g.PLAYS==0; ns.Say(a,'done'); step(2); assert g.g.PLAYS==1 and g.g.STOPS>0
+l.execute('BUSY=true'); step(1); assert g.g.LongOverdueBubble._shown
+l.execute('BUSY=false'); step(20); assert g.g.PLAYS==1, 'not said again'
 step(30); n=g.g.STOPS; step(3); assert g.g.STOPS==n, 'chat left alone when no book talks'
 ns.db.talkOverChat=False; ns.Say(a,'done'); step(3); assert g.g.STOPS==n
 print('spoken ok')

@@ -13,6 +13,7 @@ local REST = 600                -- seconds before a shelf speaks again
 local queue = {}
 local said, turn = {}, {}
 local quietUntil, endsAt, playing = 0, 0, nil
+local talkUntil = 0 -- somebody else is speaking until then
 local bubble
 
 local function Quiet(seconds)
@@ -56,7 +57,8 @@ local function Build()
 	bubble:Hide()
 end
 
-local function Play(item)
+-- silent: somebody else is talking, so only the words are shown.
+local function Play(item, silent)
 	if not bubble then Build() end
 	local mascot, _, index = ns.Mascot(item.book)
 	ns.S.Mascot(bubble.mascot, index)
@@ -64,7 +66,7 @@ local function Play(item)
 	bubble.words:SetText(item.words)
 	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
 	bubble:SetShown(ns.db.talkBubble)
-	if ns.db.talkVoice then
+	if ns.db.talkVoice and not silent then
 		local played, handle = PlaySoundFile(PATH .. item.book.id .. "_" .. item.tag .. ".ogg", "Dialog")
 		if played then item.handle = handle end
 	end
@@ -80,6 +82,11 @@ function ns.Say(book, kind)
 	if kind == "near" then
 		turn[book.id] = (turn[book.id] or 0) % #voice.near + 1
 		line, tag = voice.near[turn[book.id]], tostring(turn[book.id])
+	end
+	-- The same line never waits twice.
+	if playing and playing.book == book and playing.kind == kind then return end
+	for _, item in ipairs(queue) do
+		if item.book == book and item.kind == kind then return end
 	end
 	queue[#queue + 1] = { book = book, kind = kind, tag = tag, words = line[1], length = line[2] }
 end
@@ -154,17 +161,23 @@ local function HushChat()
 	end
 end
 
+-- Somebody else comes first: the book goes silent and only its words stay up. It doesn't start over.
+local function GiveWay()
+	if not playing or not playing.handle then return end
+	if ns.db.talkBubble then
+		StopSound(playing.handle)
+		playing.handle = nil
+	else
+		Stop()
+	end
+end
+
 local function Advance()
 	local now = GetTime()
-	if ReadingAloud() then
-		-- It comes first: the book stops, and says its line again afterwards.
-		if playing then
-			table.insert(queue, 1, playing)
-			Stop()
-		end
-		Quiet(GAP)
-		return
-	end
+	local reading = ReadingAloud()
+	local busy = reading or now < talkUntil
+	if reading then Quiet(GAP) end
+	if busy then GiveWay() end
 	HushChat()
 	if playing then
 		if now < endsAt then return end
@@ -172,11 +185,12 @@ local function Advance()
 		bubble:Hide()
 		Quiet(GAP)
 	end
-	if now < quietUntil then return end
+	-- With speech bubbles off there are no words to show, so the book waits its turn.
+	if busy and not ns.db.talkBubble or not busy and now < quietUntil then return end
 	while queue[1] do
 		local item = table.remove(queue, 1)
 		if StillWanted(item) then
-			Play(item)
+			Play(item, busy)
 			HushChat()
 			return
 		end
@@ -200,11 +214,12 @@ ns.TalkTicker = ticker
 local function Spoken(text)
 	local length = 0
 	if not ns.IsSecret(text) and type(text) == "string" then length = #text / 14 end
-	Quiet(math.max(4, math.min(length, 12)))
+	talkUntil = math.max(talkUntil, GetTime() + math.max(4, math.min(length, 12)))
+	Quiet(talkUntil - GetTime())
 end
 local heard = {
 	CHAT_MSG_MONSTER_SAY = Spoken, CHAT_MSG_MONSTER_YELL = Spoken, CHAT_MSG_MONSTER_PARTY = Spoken,
-	TALKINGHEAD_REQUESTED = function() Quiet(10) end,
+	TALKINGHEAD_REQUESTED = function() talkUntil = math.max(talkUntil, GetTime() + 10) Quiet(10) end,
 }
 for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
 	"MERCHANT_SHOW", "TRAINER_SHOW", "QUEST_TURNED_IN" }) do
@@ -213,13 +228,7 @@ end
 local ears = CreateFrame("Frame")
 for event in pairs(heard) do pcall(ears.RegisterEvent, ears, event) end
 ears:SetScript("OnEvent", function(_, event, text)
-	-- A speaker who starts mid-line comes first: the book stops and keeps quiet.
-	if event:find("^CHAT_MSG") or event == "TALKINGHEAD_REQUESTED" then
-		if playing then
-			table.insert(queue, 1, playing)
-			Stop()
-		end
-	end
+	if event:find("^CHAT_MSG") or event == "TALKINGHEAD_REQUESTED" then GiveWay() end
 	heard[event](text)
 end)
 ns.TalkEars = ears

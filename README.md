@@ -44,7 +44,7 @@ If another add-on already uses `/waypoint`, type `/overdue way` instead. With Pa
 Log in once with each character. After that, the My Alts tab shows what all your other characters have turned in, collected and still miss. Click a mascot to open that book's card. The x removes a character from the list.
 
 ## Talking books
-Get close to a book you need and it calls out to you. Hand it in and it has something to say about that too. Only one speaks at a time, and they wait while an NPC is talking. You can switch off the voices and keep the speech bubble, or switch off both. Now and then, a book you've already handed in says hello from the shelf as you walk by the library in Stormwind or Undercity. That has its own checkbox.
+Get close to a book you need and it calls out to you. Hand it in and it has something to say about that too. Only one speaks at a time, and if an NPC is talking, the book only shows its words. You can switch off the voices and keep the speech bubble, or switch off both. Now and then, a book you've already handed in says hello from the shelf as you walk by the library in Stormwind or Undercity. That has its own checkbox.
 
 ## At the librarian
 A sign says who to click for each book you're carrying, and the hand-in marker on the map has a "!" over it. Some books go to the mage trainer, not the librarian. If the right person doesn't offer to take a book, the add-on stops sending you after it. `/overdue reset` undoes that.

@@ -56,8 +56,7 @@ local function Build()
 	bubble:Hide()
 end
 
--- silent: Spoken is reading, so only the words are shown.
-local function Play(item, silent)
+local function Play(item)
 	if not bubble then Build() end
 	local mascot, _, index = ns.Mascot(item.book)
 	ns.S.Mascot(bubble.mascot, index)
@@ -65,7 +64,7 @@ local function Play(item, silent)
 	bubble.words:SetText(item.words)
 	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
 	bubble:SetShown(ns.db.talkBubble)
-	if ns.db.talkVoice and not silent then
+	if ns.db.talkVoice then
 		local played, handle = PlaySoundFile(PATH .. item.book.id .. "_" .. item.tag .. ".ogg", "Dialog")
 		if played then item.handle = handle end
 	end
@@ -160,24 +159,10 @@ local function HushChat()
 	end
 end
 
--- Spoken comes first: the book goes silent and only its words stay up. It doesn't start over.
-local function GiveWay()
-	if not playing or not playing.handle then return end
-	if ns.db.talkBubble then
-		StopSound(playing.handle)
-		playing.handle = nil
-	else
-		Stop()
-	end
-end
-
 local function Advance()
 	local now = GetTime()
-	local reading = ReadingAloud()
-	if reading then
-		Quiet(GAP)
-		GiveWay()
-	end
+	-- Nothing starts until Spoken has finished. A book that is already talking isn't cut off.
+	if ReadingAloud() then Quiet(GAP) end
 	HushChat()
 	if playing then
 		if now < endsAt then return end
@@ -185,12 +170,11 @@ local function Advance()
 		bubble:Hide()
 		Quiet(GAP)
 	end
-	-- With speech bubbles off there are no words to show, so the book waits its turn.
-	if reading and not ns.db.talkBubble or not reading and now < quietUntil then return end
+	if now < quietUntil then return end
 	while queue[1] do
 		local item = table.remove(queue, 1)
 		if StillWanted(item) then
-			Play(item, reading)
+			Play(item)
 			HushChat()
 			return
 		end

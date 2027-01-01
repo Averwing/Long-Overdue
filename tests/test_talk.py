@@ -27,19 +27,14 @@ assert len(played()) == 2                               # then the next
 step(20)
 hear('CHAT_MSG_MONSTER_SAY', 'Halt! ' * 10); ns.Say(c, 'done'); step(2)
 B = g.g.LongOverdueBubble
-assert len(played()) == 2 and B._shown                  # someone is talking: only the words
-step(20); assert len(played()) == 2 and not B._shown    # and it isn't said afterwards
+assert len(played()) == 2 and not B._shown              # waits while an NPC is talking
+step(6); assert len(played()) == 3 and B._shown         # then says it out loud
 l.execute('CUT=0 StopSound=function() CUT=CUT+1 end')
-ns.Say(c, 'done'); ns.Say(c, 'done'); step(1); ns.Say(c, 'done'); assert len(played()) == 3
-hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); assert B._shown and g.g.CUT == 1   # cut off: the words stay
-step(30); assert len(played()) == 3 and not B._shown and g.g.CUT == 1      # once only
-hear('QUEST_COMPLETE'); ns.Say(c, 'done'); step(1); assert len(played()) == 3 and not B._shown
-step(3); assert len(played()) == 4                      # a greeting is only waited for
-step(20); ns.db.talkBubble = False
-hear('CHAT_MSG_MONSTER_SAY', 'Hi'); ns.Say(a, 'done'); step(2); assert len(played()) == 4
-step(4); assert len(played()) == 5                      # no bubbles: the voice waits
-hear('CHAT_MSG_MONSTER_SAY', 'Hi'); step(20); assert len(played()) == 5
-ns.db.talkBubble = True
+hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); hear('TALKINGHEAD_REQUESTED'); step(1)
+assert B._shown and g.g.CUT == 0                        # an NPC never cuts a book off
+step(30); assert len(played()) == 3 and not B._shown    # and it's said once only
+ns.Say(c, 'done'); ns.Say(c, 'done'); step(1); ns.Say(c, 'done'); step(30); assert len(played()) == 4
+ns.Say(a, 'done'); step(30); assert len(played()) == 5
 ns.db.talk = False; ns.Say(a, 'done'); step(3); assert len(played()) == 5
 print('talk ok')
 

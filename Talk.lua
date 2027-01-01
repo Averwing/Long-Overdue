@@ -13,7 +13,6 @@ local REST = 600                -- seconds before a shelf speaks again
 local queue = {}
 local said, turn = {}, {}
 local quietUntil, endsAt, playing = 0, 0, nil
-local talkUntil = 0 -- somebody else is speaking until then
 local bubble
 
 local function Quiet(seconds)
@@ -57,7 +56,7 @@ local function Build()
 	bubble:Hide()
 end
 
--- silent: somebody else is talking, so only the words are shown.
+-- silent: Spoken is reading, so only the words are shown.
 local function Play(item, silent)
 	if not bubble then Build() end
 	local mascot, _, index = ns.Mascot(item.book)
@@ -161,7 +160,7 @@ local function HushChat()
 	end
 end
 
--- Somebody else comes first: the book goes silent and only its words stay up. It doesn't start over.
+-- Spoken comes first: the book goes silent and only its words stay up. It doesn't start over.
 local function GiveWay()
 	if not playing or not playing.handle then return end
 	if ns.db.talkBubble then
@@ -175,9 +174,10 @@ end
 local function Advance()
 	local now = GetTime()
 	local reading = ReadingAloud()
-	local busy = reading or now < talkUntil
-	if reading then Quiet(GAP) end
-	if busy then GiveWay() end
+	if reading then
+		Quiet(GAP)
+		GiveWay()
+	end
 	HushChat()
 	if playing then
 		if now < endsAt then return end
@@ -186,11 +186,11 @@ local function Advance()
 		Quiet(GAP)
 	end
 	-- With speech bubbles off there are no words to show, so the book waits its turn.
-	if busy and not ns.db.talkBubble or not busy and now < quietUntil then return end
+	if reading and not ns.db.talkBubble or not reading and now < quietUntil then return end
 	while queue[1] do
 		local item = table.remove(queue, 1)
 		if StillWanted(item) then
-			Play(item, busy)
+			Play(item, reading)
 			HushChat()
 			return
 		end
@@ -211,15 +211,15 @@ end)
 ns.TalkTicker = ticker
 
 -- Other voices: people speaking in the world, talking heads and the greeting you get from an NPC.
+-- A book waits for them before it starts, but once it is talking it finishes.
 local function Spoken(text)
 	local length = 0
 	if not ns.IsSecret(text) and type(text) == "string" then length = #text / 14 end
-	talkUntil = math.max(talkUntil, GetTime() + math.max(4, math.min(length, 12)))
-	Quiet(talkUntil - GetTime())
+	Quiet(math.max(4, math.min(length, 12)))
 end
 local heard = {
 	CHAT_MSG_MONSTER_SAY = Spoken, CHAT_MSG_MONSTER_YELL = Spoken, CHAT_MSG_MONSTER_PARTY = Spoken,
-	TALKINGHEAD_REQUESTED = function() talkUntil = math.max(talkUntil, GetTime() + 10) Quiet(10) end,
+	TALKINGHEAD_REQUESTED = function() Quiet(10) end,
 }
 for _, event in ipairs({ "GOSSIP_SHOW", "QUEST_GREETING", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
 	"MERCHANT_SHOW", "TRAINER_SHOW", "QUEST_TURNED_IN" }) do
@@ -228,7 +228,6 @@ end
 local ears = CreateFrame("Frame")
 for event in pairs(heard) do pcall(ears.RegisterEvent, ears, event) end
 ears:SetScript("OnEvent", function(_, event, text)
-	if event:find("^CHAT_MSG") or event == "TALKINGHEAD_REQUESTED" then GiveWay() end
 	heard[event](text)
 end)
 ns.TalkEars = ears

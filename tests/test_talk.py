@@ -28,7 +28,7 @@ step(20)
 hear('CHAT_MSG_MONSTER_SAY', 'Halt! ' * 10); ns.Say(c, 'done'); step(2)
 B = g.g.LongOverdueBubble
 assert len(played()) == 2 and not B._shown              # waits while an NPC is talking
-step(6); assert len(played()) == 3 and B._shown         # then says it out loud
+step(3); assert len(played()) == 3 and B._shown         # then says it out loud
 l.execute('CUT=0 StopSound=function() CUT=CUT+1 end')
 hear('CHAT_MSG_MONSTER_YELL', 'Stop!'); hear('TALKINGHEAD_REQUESTED'); step(1)
 assert B._shown and g.g.CUT == 0                        # an NPC never cuts a book off

@@ -1,5 +1,15 @@
 # Long Overdue - Changelog
 
+## v1.2.5
+
+**Release name:** Long Overdue v1.2.5
+
+### New
+- The Skyborne docks on Zephras Isle are in. The timer, the dock sign and navigation now know both skyboats: Valanaar to Dalaran, and Valanaar to Skywatcher Plateau by Thunder Bluff.
+
+### Fixed
+- Books no longer say their line twice when you hand them in. They wait until NPCs and the Spoken add-on finish, then say it once, all the way through.
+
 ## v1.2.4
 
 **Release name:** Long Overdue v1.2.4

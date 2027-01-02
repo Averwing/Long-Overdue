@@ -385,6 +385,15 @@ function ns.WalkPath(continent, north, west, toNorth, toWest)
 	return cached or nil
 end
 
+-- For Ear Licker, to lead you to a customer or helper: the walked way, as { { north, west }, ... }
+-- in yards, or nil. A fresh list, so nothing of ours can be changed by accident.
+LongOverdueAPI = LongOverdueAPI or {}
+function LongOverdueAPI.WalkPath(continent, north, west, toNorth, toWest)
+	local list = {}
+	for i, spot in ipairs(ns.WalkPath(continent, north, west, toNorth, toWest) or {}) do list[i] = { spot[2], spot[3] } end
+	return #list > 1 and list or nil
+end
+
 local function Walker(unit)
 	-- In combat the game hides some of these from add-ons, and a hidden value can't be compared.
 	local speed = GetUnitSpeed and GetUnitSpeed(unit)

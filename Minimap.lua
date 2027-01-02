@@ -51,6 +51,14 @@ function ns.MinimapOffset(north, west, playerNorth, playerWest, radius, facing)
 	return right / radius, up / radius
 end
 
+-- Ear Licker draws its own path here, to a customer or helper. One path at a time.
+function ns.EarLickerPath()
+	local theirs = type(EarLickerAPI) == "table" and EarLickerAPI.Guiding
+	if type(theirs) ~= "function" then return false end
+	local ran, guiding = pcall(theirs)
+	return ran and guiding and true or false
+end
+
 local updater = CreateFrame("Frame")
 local wait = 0
 local route, routeAge = nil, 0 -- the path points, worked out again once a second
@@ -66,7 +74,7 @@ updater:SetScript("OnUpdate", function(_, elapsed)
 		routeAge = 1
 		route = ns.db.minimapPath and ns.PathPoints() or nil
 	end
-	ns.DrawMiniPath(route, facing)
+	ns.DrawMiniPath(not ns.EarLickerPath() and route or nil, facing)
 	local square = GetMinimapShape and GetMinimapShape() == "SQUARE"
 	for i, entry in ipairs(active) do
 		local pin, loc = pins[i], entry.loc

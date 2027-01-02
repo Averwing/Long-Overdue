@@ -1,5 +1,13 @@
 # Long Overdue - Changelog
 
+## v1.2.4
+
+**Release name:** Long Overdue v1.2.4
+
+### Changed
+- Works with Ear Licker Services 1.6.2. While Ear Licker leads you to a customer or helper, Long Overdue's path on the minimap steps aside, so you only see one. It comes back when you arrive.
+- Ear Licker can use the paths Long Overdue has learned to lead you around walls and hills.
+
 ## v1.2.3
 
 **Release name:** Long Overdue v1.2.3

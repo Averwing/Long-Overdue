@@ -265,3 +265,28 @@ assert ns.WalkPath(1,1000,2000,1270,2300) is None         # the 210-yard gap isn
 ns.db.trails=None; ns.db.learn=False; ns.BorrowPayDirt(); assert ns.db.trails is None
 ns.db.learn=True; ns.Fire('LOGIN'); assert ns.db.trails.size==size, 'read at login'
 print('pay dirt ok')
+
+# The skyboats of Zephras Isle, which is a world of its own.
+g=Game(level=60); ns=g.ns; l=g.l
+l.execute("""WB[2521]={2991,3000,-3000,2000,-2000} WB[1416]={0,783,-2016,1500,-366} WB[1412]={1,2047,-3089,-272,-3697}
+WB[1411]={1,-1962,-7250,1808,-1716} WB[1420]={0,3034,-1485,3837,824} WB[1424]={0,1066,-2133,400,-1733}
+MAP=2521 C_Map.GetBestMapForUnit=function() return MAP end""")
+def at(m,x,y):
+    g.g.MAP=m; loc=l.table_from({'map':m,'x':x,'y':y}); p=ns.WorldPos(loc); g.at((p[0],p[1],p[2])); return loc
+def way(a,b,faction):
+    ns.faction=faction; goal=l.table_from({'map':b[0],'x':b[1],'y':b[2]}); at(*a)
+    legs=ns.Journey(goal); return ns.Directions(legs) if legs else None
+r=way((2521,60,70),(1411,45,40),'Horde'); print(r); assert r.startswith('Take the skyboat from Valanaar to Skywatcher Plateau'), r
+r=way((2521,60,70),(1424,50,50),'Alliance'); print(r); assert r=='Take the skyboat from Valanaar to Dalaran.'
+r=way((1412,40,40),(1420,60,52),'Horde'); assert not r or 'skyboat' not in r, r    # never a way across the sea
+r=way((1412,40,40),(2521,50,40),'Horde'); assert r=='Take the skyboat from Skywatcher Plateau to Valanaar.', r
+for side in ('Horde','Alliance'):
+    ns.faction=side
+    at(2521,57.9,80.9); lines,docks=ns.TimerLines(); assert lines[1]=='Next skyboat to Thunder Bluff: still learning', lines[1]
+    at(2521,65.9,83.5); lines,docks=ns.TimerLines(); assert lines[1].startswith('Next skyboat to Dalaran')
+    at(1416,12.5,51.8); lines,docks=ns.TimerLines(); assert lines[1].startswith('Next skyboat to Valanaar')
+    at(1412,34.3,25.8); lines,docks=ns.TimerLines(); assert lines[1].startswith('Next skyboat to Valanaar')
+at(2521,57.9,80.9); ns.NoteDeparture('val_mul',l.eval('GetServerTime()')-100)
+ns.SetWaypoint(l.table_from({'map':1411,'x':45,'y':40,'name':'test'}))
+pts=ns.PathPoints(); assert any(p.ride and p.ride.kind=='skyboat' for p in pts.values())
+print('skyboat ok')

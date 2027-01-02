@@ -137,7 +137,7 @@ local function Docks()
 				local far = c == continent and math.sqrt((n - north) ^ 2 + (w - west) ^ 2)
 				if far and far <= NEAR and not seen[key] then
 					seen[key] = true
-					found[#found + 1] = { key = key, kind = kind, far = far, to = ns.DOCKS[pair[2]].name }
+					found[#found + 1] = { key = key, kind = kind, far = far, to = ns.DOCKS[pair[2]].near or ns.DOCKS[pair[2]].name }
 				end
 			end
 		end

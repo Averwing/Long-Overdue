@@ -262,7 +262,7 @@ local function Paint()
 		local dc, dn, dw = ns.WorldPos(leg.dock)
 		if dc == pc then
 			local far = math.sqrt((dn - pn) ^ 2 + (dw - pw) ^ 2)
-			local Kind = leg.kind == "boat" and "Boat" or leg.kind == "flight" and "Flight" or "Zeppelin"
+			local Kind = leg.kind:gsub("^%l", string.upper)
 			nav.info:SetText(string.format("%s to %s  -  %d yards", Kind, leg.to.name, far))
 			nav.banner:SetWidth(math.max(250, math.min(420, math.max(nav.name:GetStringWidth(), nav.info:GetStringWidth()) + 36)))
 			nav.title = nil

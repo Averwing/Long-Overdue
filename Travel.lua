@@ -22,10 +22,15 @@ local DOCKS = {
 	stormwind = { map = 1453, x = 21.8, y = 56.8, name = "Stormwind Harbor" },
 	auber_teld = { map = 1439, x = 33.3, y = 39.8, name = "Auberdine" },
 	ruttheran = { map = 1438, x = 54.8, y = 97.2, name = "Rut'theran Village" },
+	-- Zephras Isle, where the Skyborne start: a skyboat on each side of Valanaar.
+	val_dal = { map = 2521, x = 65.9, y = 83.5, name = "Valanaar" },
+	dal_val = { map = 1416, x = 12.5, y = 51.8, name = "Dalaran" },
+	val_mul = { map = 2521, x = 57.9, y = 80.9, name = "Valanaar" },
+	mul_val = { map = 1412, x = 34.3, y = 25.8, name = "Skywatcher Plateau", near = "Thunder Bluff" },
 }
 ns.DOCKS = DOCKS
 
--- from, to, kind, who may ride ("Horde", "Alliance" or both), one way only
+-- from, to, kind, who may ride ("Horde", "Alliance" or both), one way only, who is sent that way
 local LINES = {
 	{ "org_uc", "uc_org", "zeppelin", "Horde" },
 	{ "org_gg", "gg_org", "zeppelin", "Horde" },
@@ -42,6 +47,9 @@ local LINES = {
 	{ "menethil_n", "auber_loop", "boat", "Alliance", true },
 	{ "southshore", "menethil_n", "boat", "Alliance", true },
 	{ "auber_loop", "southshore", "boat", "Alliance", true },
+	-- Anyone may board either skyboat, but each lands by one side's city, so only they are sent.
+	{ "val_dal", "dal_val", "skyboat", nil, nil, "Alliance" },
+	{ "val_mul", "mul_val", "skyboat", nil, nil, "Horde" },
 }
 ns.LINES = LINES
 local RIDE = 2000 -- what waiting and riding is worth, in yards of travel
@@ -349,7 +357,7 @@ local function Plan(loc, noFlights, flying)
 
 	local places, rides = {}, {}
 	for _, line in ipairs(LINES) do
-		local a, b, kind, side, oneWay = line[1], line[2], line[3], line[4], line[5]
+		local a, b, kind, side, oneWay = line[1], line[2], line[3], line[4] or line[6], line[5]
 		if not side or side == ns.faction then
 			places[a], places[b] = places[a] or Place(DOCKS[a]), places[b] or Place(DOCKS[b])
 			if places[a] and places[b] then

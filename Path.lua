@@ -11,6 +11,7 @@ local STYLE = {
 	unknown = { color = { 0.8, 0.8, 0.8 }, alpha = 0.7, size = 8, gap = 18 },
 	walk = { color = { 0.35, 1, 0.4 }, size = 10, gap = 14 },
 	boat = { color = { 0.3, 0.7, 1 }, size = 3.5, gap = 3 },
+	skyboat = { color = { 0.5, 0.85, 1 }, size = 3.5, gap = 3 },
 	zeppelin = { color = { 0.82, 0.5, 1 }, size = 3.5, gap = 3 },
 	flight = { color = { 1, 0.7, 0.1 }, size = 6, gap = 3 },
 }
@@ -333,7 +334,7 @@ function ns.DrawPath(layer, mapID, scale, canvas, zooming)
 				local kind = b.ride and b.ride.kind or "flight"
 				local color = STYLE[kind].color
 				mark.text:SetTextColor(color[1], color[2], color[3])
-				mark.text:SetText(b.label or (kind == "boat" and "Boat to " or "Zeppelin to ") .. b.ride.to.name)
+				mark.text:SetText(b.label or (kind:gsub("^%l", string.upper) .. " to ") .. b.ride.to.name)
 				mark:Show()
 			end
 		end

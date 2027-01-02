@@ -60,11 +60,11 @@ local function Play(item)
 	if not bubble then Build() end
 	local mascot, _, index = ns.Mascot(item.book)
 	ns.S.Mascot(bubble.mascot, index)
-	bubble.name:SetText(mascot .. "  -  " .. (item.kind == "shelf" and "on the shelf" or ns.BookName(item.book)))
+	bubble.name:SetText(mascot .. "  -  " .. (item.holiday or item.kind == "shelf" and "on the shelf" or ns.BookName(item.book)))
 	bubble.words:SetText(item.words)
 	bubble:SetHeight(math.max(90, (bubble.words.GetStringHeight and bubble.words:GetStringHeight() or 40) + 42))
 	bubble:SetShown(ns.db.talkBubble)
-	if ns.db.talkVoice then
+	if ns.db.talkVoice and item.tag then
 		local played, handle = PlaySoundFile(PATH .. item.book.id .. "_" .. item.tag .. ".ogg", "Dialog")
 		if played then item.handle = handle end
 	end
@@ -87,6 +87,14 @@ function ns.Say(book, kind)
 		if item.book == book and item.kind == kind then return end
 	end
 	queue[#queue + 1] = { book = book, kind = kind, tag = tag, words = line[1], length = line[2] }
+end
+
+-- A holiday greeting. There's no recording, so it's only a bubble. Without a book, Lumen says it.
+function ns.SayHoliday(book)
+	local holiday = ns.Holiday()
+	if not holiday or not ns.db.talk or not ns.db.talkBubble then return end
+	local _, line = ns.Mascot(book)
+	queue[#queue + 1] = { book = book, kind = "holiday", holiday = holiday.name, words = line, length = 6 }
 end
 
 -- How far the library is: the closest of your faction's librarians, or nil from another continent.
@@ -122,6 +130,7 @@ end
 -- A book that has wandered out of reach, or been picked up, has nothing left to call out about.
 local function StillWanted(item)
 	if item.kind == "shelf" then return ns.db.talkShelf and (ToShelf() or math.huge) <= SHELF_FAR end
+	if item.kind == "holiday" then return ns.Holiday() ~= nil and ns.db.talkBubble and not InCombatLockdown() end
 	if item.kind ~= "near" then return true end
 	if not ns.IsNeeded(item.book) then return false end
 	local _, dist = ns.NearestLoc(item.book)

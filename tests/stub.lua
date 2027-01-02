@@ -60,7 +60,8 @@ Enum = { UIMapType = { Continent = 2 } }
 function GetLocale() return "enUS" end
 function wipe(t) for k in pairs(t) do t[k]=nil end return t end
 function strtrim(s) return (s:gsub("^%s+",""):gsub("%s+$","")) end
-date = os.date
+TODAY = { year=2027, month=8, day=4 } -- an ordinary day
+date = function(f, t) if f == "*t" and not t then return TODAY end return os.date(f, t) end
 C_Item = { GetItemCount=function(id, bank) return BAGS[id] and 1 or 0 end, GetItemNameByID=function() end, GetItemIconByID=function(id) return "ITEM"..id end, RequestLoadItemDataByID=noop, GetItemInfo=function() end }
 C_AddOns = { GetAddOnMetadata=function() return "1.0.2" end }
 C_QuestLog = { IsQuestFlaggedCompleted=function(q) return DONE[q] or false end }

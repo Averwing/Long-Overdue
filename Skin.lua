@@ -78,9 +78,20 @@ function S.Arrow(texture, angle)
 	return Crop(texture, "Arrow", turn % 8 * 128, math.floor(turn / 8) * 128, 128, 128)
 end
 local CELL = 146
+local worn = setmetatable({}, { __mode = "k" }) -- who is drawn on which texture
 function S.Mascot(texture, index)
+	worn[texture] = index
 	index = index - 1
-	return Crop(texture, "Mascots", index % 7 * CELL, math.floor(index / 7) * CELL, CELL, CELL)
+	local holiday = ns.Holiday()
+	return Crop(texture, holiday and holiday.sheet or "Mascots", index % 7 * CELL, math.floor(index / 7) * CELL, CELL, CELL)
+end
+-- Call this before drawing something else on a texture that had a mascot.
+function S.Unmascot(texture) worn[texture] = nil end
+-- Draws every mascot again, after the holiday changed.
+function S.Redress()
+	local all = {}
+	for texture, index in pairs(worn) do all[texture] = index end
+	for texture, index in pairs(all) do S.Mascot(texture, index) end
 end
 
 -- A frame drawn from nine pieces, so its corners keep their shape at any size.
